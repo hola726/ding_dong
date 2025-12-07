@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>딩동(DingDong) 디자인 컨셉 제안</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=Noto+Sans+KR:wght@900&family=Playfair+Display:ital@1&display=swap');
+
+        body { padding: 40px; margin: 0; background: #f0f0f0; font-family: sans-serif; }
+        h1 { text-align: center; margin-bottom: 40px; }
+        
+        .container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 40px;
+        }
+
+        .phone-frame {
+            border: 12px solid #333;
+            border-radius: 30px;
+            overflow: hidden;
+            height: 600px;
+            background: white;
+            position: relative;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.2);
+        }
+
+        .status-bar { height: 20px; width: 100%; display: flex; justify-content: space-between; padding: 10px 20px; box-sizing: border-box; font-size: 12px; font-weight: bold; }
+        
+        /* 1. Organic Healing */
+        .style-organic {
+            background-color: #F7F5F0; /* Soft Beige */
+            color: #4A5D4F; /* Sage Green Text */
+            font-family: 'Gowun Dodum', serif;
+        }
+        .style-organic .header { padding: 30px 20px; font-size: 24px; font-weight: bold; }
+        .style-organic .card {
+            background: white;
+            margin: 15px 20px;
+            padding: 20px;
+            border-radius: 24px;
+            box-shadow: 0 4px 20px rgba(74, 93, 79, 0.05);
+            display: flex; align-items: center;
+        }
+        .style-organic .check {
+            width: 24px; height: 24px; border: 2px solid #A8B5AB; border-radius: 50%; margin-right: 15px;
+        }
+        .style-organic .fab {
+            position: absolute; bottom: 30px; right: 30px;
+            width: 60px; height: 60px; background: #6B8E78; border-radius: 30px;
+            color: white; font-size: 30px; display: flex; justify-content: center; align-items: center;
+            box-shadow: 0 4px 15px rgba(107, 142, 120, 0.4);
+        }
+
+        /* 2. Neo-Brutalism */
+        .style-brutal {
+            background-color: #FFFFFF;
+            font-family: 'Noto Sans KR', sans-serif;
+            border-color: black;
+        }
+        .style-brutal .header { 
+            padding: 30px 20px; font-size: 32px; font-weight: 900; letter-spacing: -1px; transform: rotate(-1deg); 
+            background: #FF00FF; border-bottom: 4px solid black; color: white; text-shadow: 2px 2px 0 black;
+        }
+        .style-brutal .card {
+            background: #00FF88; /* Lime */
+            margin: 20px;
+            padding: 20px;
+            border: 3px solid black;
+            box-shadow: 5px 5px 0 black;
+            font-weight: bold;
+            display: flex; align-items: center;
+            transition: 0.1s;
+        }
+        .style-brutal .card:nth-child(2) { background: #00FFFF; /* Cyan */ }
+        .style-brutal .check {
+            width: 20px; height: 20px; border: 3px solid black; background: white; margin-right: 15px;
+        }
+        .style-brutal .fab {
+            position: absolute; bottom: 30px; right: 20px;
+            width: 70px; height: 70px; background: white; border: 4px solid black;
+            box-shadow: 6px 6px 0 black;
+            font-size: 40px; display: flex; justify-content: center; align-items: center;
+        }
+
+        /* 3. Glassmorphism */
+        .style-glass {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            font-family: system-ui, -apple-system, sans-serif;
+        }
+        .style-glass .header { padding: 30px 20px; font-size: 24px; font-weight: 200; letter-spacing: 1px; }
+        .style-glass .card {
+            background: rgba(255, 255, 255, 0.15);
+            margin: 15px 20px;
+            padding: 20px;
+            border-radius: 16px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            display: flex; align-items: center;
+            box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.15);
+        }
+        .style-glass .check {
+            width: 22px; height: 22px; border: 1.5px solid rgba(255,255,255,0.6); border-radius: 6px; margin-right: 15px;
+        }
+        .style-glass .fab {
+            position: absolute; bottom: 30px; right: 30px;
+            width: 60px; height: 60px; 
+            background: rgba(255, 255, 255, 0.2);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            backdrop-filter: blur(20px);
+            display: flex; justify-content: center; align-items: center;
+            font-size: 24px;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>어떤 스타일이 '딩동'에 어울릴까요?</h1>
+
+    <div class="container">
+        <!-- Concept 1 -->
+        <div class="phone-frame style-organic">
+            <div class="status-bar"><span>9:41</span><span>🔋</span></div>
+            <div class="header">오늘의 휴식 같은<br>할 일들</div>
+            <div class="card">
+                <div class="check"></div>
+                <div>아침 요가하기</div>
+            </div>
+            <div class="card">
+                <div class="check"></div>
+                <div>식물 물 주기 🌿</div>
+            </div>
+             <div class="card">
+                <div class="check"></div>
+                <div>차 마시며 독서</div>
+            </div>
+            <div class="fab">+</div>
+        </div>
+
+        <!-- Concept 2 -->
+        <div class="phone-frame style-brutal">
+            <div class="status-bar" style="color:black"><span>9:41</span><span>🔋</span></div>
+            <div class="header">절대 까먹지 마!<br>DING DONG</div>
+            <div class="card">
+                <div class="check"></div>
+                <div>🔥 긴급 미팅 준비</div>
+            </div>
+            <div class="card">
+                <div class="check"></div>
+                <div>💊 비타민 먹었냐?</div>
+            </div>
+            <div class="card" style="background:white">
+                <div class="check"></div>
+                <div>개발자 포트폴리오</div>
+            </div>
+            <div class="fab">⚡️</div>
+        </div>
+
+        <!-- Concept 3 -->
+        <div class="phone-frame style-glass">
+            <div class="status-bar"><span>9:41</span><span>🔋</span></div>
+            <div class="header">My Tasks</div>
+            <div class="card">
+                <div class="check"></div>
+                <div>Design Review</div>
+            </div>
+            <div class="card">
+                <div class="check"></div>
+                <div>Evening Run 🏃</div>
+            </div>
+            <div class="card">
+                <div class="check"></div>
+                <div>Grocery Shopping</div>
+            </div>
+            <div class="fab">＋</div>
+        </div>
+    </div>
+
+</body>
+</html>
