@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="ko">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>딩동 - 오가닉 힐링 디자인 프리뷰</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=Lora:ital,wght@0,400;0,600;1,400&display=swap');
+
+        :root {
+            --bg-color: #F7F5F0;
+            --text-color: #4A5D4F;
+            --accent-color: #6B8E78;
+            --card-bg: #FFFFFF;
+            --danger-color: #D4A5A5;
+        }
+
+        body {
+            background-color: #e0e0e0;
+            font-family: 'Gowun Dodum', sans-serif;
+            margin: 0;
+            padding: 40px;
+            display: flex;
+            justify-content: center;
+            gap: 40px;
+            flex-wrap: wrap;
+        }
+
+        .device {
+            width: 375px;
+            height: 812px;
+            background-color: var(--bg-color);
+            border: 12px solid #333;
+            border-radius: 40px;
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 30px 60px rgba(0, 0, 0, 0.3);
+            color: var(--text-color);
+        }
+
+        .status-bar {
+            height: 44px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0 20px;
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        /* Screen 1: Home */
+        .header {
+            padding: 20px 24px;
+        }
+
+        .date {
+            font-family: 'Lora', serif;
+            font-size: 14px;
+            opacity: 0.7;
+            font-style: italic;
+        }
+
+        .title {
+            font-size: 28px;
+            font-weight: bold;
+            margin-top: 4px;
+            line-height: 1.2;
+        }
+
+        .chips {
+            display: flex;
+            gap: 10px;
+            padding: 0 24px;
+            margin-bottom: 20px;
+            overflow-x: auto;
+        }
+
+        .chip {
+            padding: 8px 16px;
+            background: rgba(255, 255, 255, 0.6);
+            border-radius: 20px;
+            font-size: 13px;
+            white-space: nowrap;
+            border: 1px solid rgba(74, 93, 79, 0.1);
+        }
+
+        .chip.active {
+            background: var(--accent-color);
+            color: white;
+            border-color: var(--accent-color);
+        }
+
+        .task-list {
+            padding: 0 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .task-card {
+            background: var(--card-bg);
+            padding: 20px;
+            border-radius: 24px;
+            box-shadow: 0 4px 20px rgba(74, 93, 79, 0.04);
+            display: flex;
+            align-items: center;
+            transition: transform 0.2s;
+        }
+
+        .task-card:active {
+            transform: scale(0.98);
+        }
+
+        .checkbox {
+            width: 24px;
+            height: 24px;
+            border: 2px solid #A8B5AB;
+            border-radius: 50%;
+            margin-right: 16px;
+            flex-shrink: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .checkbox.checked {
+            background: #A8B5AB;
+            color: white;
+        }
+
+        .task-content {
+            flex-grow: 1;
+        }
+
+        .task-title {
+            font-size: 16px;
+            margin-bottom: 4px;
+        }
+
+        .task-meta {
+            font-size: 12px;
+            opacity: 0.6;
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+
+        .tag-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #FAB1A0;
+        }
+
+        .fab {
+            position: absolute;
+            bottom: 30px;
+            right: 24px;
+            width: 64px;
+            height: 64px;
+            background: var(--accent-color);
+            border-radius: 32px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 32px;
+            box-shadow: 0 8px 24px rgba(107, 142, 120, 0.4);
+            border: 4px solid #F0EFE9;
+        }
+
+        /* Screen 2: Add Modal */
+        .modal-overlay {
+            position: absolute;
+            bottom: 0;
+            width: 100%;
+            height: 80%;
+            background: white;
+            border-radius: 40px 40px 0 0;
+            padding: 30px 24px;
+            box-sizing: border-box;
+            box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.1);
+        }
+
+        .modal-handle {
+            width: 40px;
+            height: 4px;
+            background: #E0E0E0;
+            border-radius: 2px;
+            margin: 0 auto 30px;
+        }
+
+        .input-group {
+            margin-bottom: 30px;
+        }
+
+        .label {
+            font-size: 13px;
+            color: #888;
+            margin-bottom: 10px;
+            display: block;
+        }
+
+        .input-large {
+            font-size: 24px;
+            width: 100%;
+            border: none;
+            outline: none;
+            font-family: 'Gowun Dodum', sans-serif;
+            color: var(--text-color);
+            background: transparent;
+        }
+
+        .option-row {
+            display: flex;
+            gap: 15px;
+        }
+
+        .option-btn {
+            background: #F7F5F0;
+            padding: 12px 20px;
+            border-radius: 16px;
+            border: 1px solid rgba(0, 0, 0, 0.05);
+            font-size: 14px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: var(--text-color);
+        }
+
+        /* Screen 3: Notification */
+        .notif-banner {
+            background: rgba(255, 255, 255, 0.9);
+            backdrop-filter: blur(10px);
+            margin: 10px;
+            padding: 15px;
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+            display: flex;
+            gap: 15px;
+        }
+
+        .app-icon {
+            width: 40px;
+            height: 40px;
+            background: var(--accent-color);
+            border-radius: 10px;
+        }
+
+        .notif-content h4 {
+            margin: 0 0 4px 0;
+            font-size: 14px;
+        }
+
+        .notif-content p {
+            margin: 0;
+            font-size: 13px;
+            opacity: 0.8;
+        }
+
+        .notif-actions {
+            margin-top: 10px;
+            display: flex;
+            gap: 10px;
+        }
+
+        .btn-small {
+            background: #eee;
+            padding: 6px 12px;
+            border-radius: 8px;
+            font-size: 12px;
+        }
+
+        .screen-label {
+            position: absolute;
+            top: -30px;
+            left: 0;
+            width: 100%;
+            text-align: center;
+            color: #555;
+            font-weight: bold;
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- 화면 1: 메인 홈 -->
+    <div class="device">
+        <div class="screen-label">1. 메인 홈 화면</div>
+        <div class="status-bar">
+            <span>9:41</span>
+            <span>🔋</span>
+        </div>
+        <div class="header">
+            <div class="date">Dec 7, Saturday</div>
+            <div class="title">오늘의 힐링,<br>준비 되셨나요? 🌿</div>
+        </div>
+
+        <div class="chips">
+            <div class="chip active">전체</div>
+            <div class="chip">🏡 집안일</div>
+            <div class="chip">💻 회사</div>
+            <div class="chip">💊 건강</div>
+        </div>
+
+        <div class="task-list">
+            <div class="task-card">
+                <div class="checkbox"></div>
+                <div class="task-content">
+                    <div class="task-title">아침 요가하기</div>
+                    <div class="task-meta">
+                        <span class="tag-dot" style="background:#81ECEC"></span> 건강 · 오전 7:00
+                    </div>
+                </div>
+            </div>
+
+            <div class="task-card">
+                <div class="checkbox"></div>
+                <div class="task-content">
+                    <div class="task-title">화분 물 주기</div>
+                    <div class="task-meta">
+                        <span class="tag-dot" style="background:#55E6C1"></span> 집안일 · 거실
+                    </div>
+                </div>
+            </div>
+
+            <div class="task-card" style="opacity: 0.5">
+                <div class="checkbox checked">✓</div>
+                <div class="task-content">
+                    <div class="task-title" style="text-decoration: line-through">비타민 챙겨먹기</div>
+                    <div class="task-meta">완료됨</div>
+                </div>
+            </div>
+
+            <div class="task-card" style="background:#FFF0F0; border: 1px solid #FFD3D3">
+                <div class="checkbox" style="border-color:#FF7675; color:#FF7675">!</div>
+                <div class="task-content">
+                    <div class="task-title" style="color:#D63031">개발팀 미팅 준비</div>
+                    <div class="task-meta" style="color:#D63031">
+                        지연됨 · 어제
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="fab">+</div>
+    </div>
+
+    <!-- 화면 2: 할 일 추가 -->
+    <div class="device">
+        <div class="screen-label">2. 할 일 추가 (Modal)</div>
+        <div class="status-bar"><span>9:41</span><span>🔋</span></div>
+        <div style="background:rgba(0,0,0,0.3); height:100%;">
+            <div class="modal-overlay">
+                <div class="modal-handle"></div>
+
+                <div class="input-group">
+                    <input type="text" class="input-large" placeholder="할 일을 입력하세요" value="책 읽기" autofocus>
+                </div>
+
+                <div class="input-group">
+                    <span class="label">언제 할까요?</span>
+                    <div class="option-row">
+                        <div class="option-btn" style="background:var(--accent-color); color:white">오늘</div>
+                        <div class="option-btn">내일</div>
+                        <div class="option-btn">📅 날짜 선택</div>
+                    </div>
+                </div>
+
+                <div class="input-group">
+                    <span class="label">시간 및 알림</span>
+                    <div class="option-row">
+                        <div class="option-btn">⏰ 오후 2:00</div>
+                        <div class="option-btn">🔁 매일</div>
+                    </div>
+                </div>
+
+                <div class="input-group">
+                    <span class="label">태그</span>
+                    <div class="option-row">
+                        <div class="option-btn"><span class="tag-dot" style="background:#74b9ff"></span> 취미</div>
+                        <div class="option-btn" style="color:#aaa">+ 태그 추가</div>
+                    </div>
+                </div>
+
+                <div style="position:absolute; bottom:30px; right:24px;">
+                    <button
+                        style="background:var(--accent-color); color:white; border:none; padding:16px 32px; border-radius:20px; font-size:16px; font-weight:bold; box-shadow: 0 4px 15px rgba(107, 142, 120, 0.3);">저장하기</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 화면 3: 알림 및 상호작용 -->
+    <div class="device" style="background-image: url('https://picsum.photos/375/812?blur=5'); background-size: cover;">
+        <div class="screen-label">3. 알림 & 미루기</div>
+        <div class="status-bar" style="color:white; text-shadow:0 1px 2px rgba(0,0,0,0.5)">
+            <span>9:41</span><span>🔋</span></div>
+
+        <!-- Push Notification -->
+        <div style="padding: 10px;">
+            <div class="notif-banner">
+                <div class="app-icon"></div>
+                <div class="notif-content">
+                    <h4>딩동 (DingDong)</h4>
+                    <p>🌿 잠시 쉬어갈 시간이에요.<br><strong>'스트레칭 하기'</strong> 잊지 않으셨죠?</p>
+                    <div class="notif-actions">
+                        <div class="btn-small">완료</div>
+                        <div class="btn-small">10분 뒤 다시</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="notif-banner">
+                <div class="app-icon"></div>
+                <div class="notif-content">
+                    <h4>딩동 (DingDong)</h4>
+                    <p>📍 집 근처에 도착했습니다.<br><strong>'세탁소 옷 찾기'</strong></p>
+                    <div class="notif-actions">
+                        <div class="btn-small">완료</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+</body>
+
+</html>
