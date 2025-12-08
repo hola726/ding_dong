@@ -4,6 +4,7 @@ import '../../../../core/di/service_locator.dart';
 import '../../../blocs/todo/todo_bloc.dart';
 import '../../../blocs/todo/todo_event.dart';
 import '../../../blocs/todo/todo_state.dart';
+import '../../widgets/todo_item_tile.dart';
 
 class HomePage extends StatelessWidget {
   const HomePage({super.key});
@@ -43,19 +44,26 @@ class _HomeView extends StatelessWidget {
             if (state.todos.isEmpty) {
               return const Center(child: Text('할 일이 없습니다. 푹 쉬세요! 🌿'));
             }
-            return ListView.builder(
+            return ListView.separated(
+              padding: const EdgeInsets.symmetric(vertical: 16),
               itemCount: state.todos.length,
+              separatorBuilder: (context, index) => const SizedBox(height: 4),
               itemBuilder: (context, index) {
                 final todo = state.todos[index];
-                return ListTile(
-                  title: Text(todo.title),
-                  subtitle: todo.memo != null ? Text(todo.memo!) : null,
-                  trailing: Checkbox(
-                    value: todo.isCompleted,
-                    onChanged: (value) {
-                      // TODO: 완료 처리 로직
-                    },
-                  ),
+                return TodoItemTile(
+                  todo: todo,
+                  onCompletedChanged: (value) {
+                    if (value == null) return;
+                    // BLoC에 완료 상태 변경 이벤트 전달
+                    final updatedTodo = todo.copyWith(isCompleted: value);
+                    context.read<TodoBloc>().add(UpdateTodo(updatedTodo));
+                  },
+                  onTap: () {
+                    // TODO: 상세 화면 또는 수정 화면 이동
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(content: Text('클릭: ${todo.title}')),
+                    );
+                  },
                 );
               },
             );
