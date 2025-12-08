@@ -7,6 +7,7 @@ import '../../domain/repositories/tag_repository.dart';
 import '../../domain/repositories/todo_repository.dart';
 import '../../domain/usecases/tag_usecases.dart';
 import '../../domain/usecases/todo_usecases.dart';
+import '../../presentation/blocs/todo/todo_bloc.dart';
 
 /// 전역 Service Locator 인스턴스
 final sl = GetIt.instance;
@@ -53,6 +54,8 @@ Future<void> setupServiceLocator() async {
   // ---------------------------------------------------------------------------
   // 4. BLoC / Cubit (Presentation Layer)
   // ---------------------------------------------------------------------------
-  // 추후 구현 예정: factory로 등록 (매번 새로운 인터스턴스 생성 권장)
-  // sl.registerFactory(() => TodoBloc(getTodoStream: sl(), ...));
+  // Bloc은 상태를 가지므로 매번 새로운 인스턴스를 생성해야 합니다 (registerFactory).
+  sl.registerFactory(
+    () => TodoBloc(getTodoStream: sl(), saveTodo: sl(), deleteTodo: sl()),
+  );
 }
