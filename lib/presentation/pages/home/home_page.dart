@@ -5,6 +5,7 @@ import '../../../blocs/todo/todo_bloc.dart';
 import '../../../blocs/todo/todo_event.dart';
 import '../../../blocs/todo/todo_state.dart';
 import '../../widgets/todo_item_tile.dart';
+import '../add_todo/add_todo_sheet.dart';
 
 class HomePage extends StatelessWidget {
   const HomePage({super.key});
@@ -75,7 +76,12 @@ class _HomeView extends StatelessWidget {
       ),
       floatingActionButton: FloatingActionButton(
         onPressed: () {
-          // TODO: 할 일 추가 모달 표시
+          showModalBottomSheet(
+            context: context,
+            isScrollControlled: true, // 전체 화면 높이 사용 가능하게
+            backgroundColor: Colors.transparent, // 배경 투명 (AddTodoSheet에서 처리)
+            builder: (context) => const AddTodoSheet(),
+          );
         },
         child: const Icon(Icons.add),
       ),
