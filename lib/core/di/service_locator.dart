@@ -8,6 +8,7 @@ import '../../domain/repositories/todo_repository.dart';
 import '../../domain/usecases/tag_usecases.dart';
 import '../../domain/usecases/todo_usecases.dart';
 import '../../presentation/blocs/todo/todo_bloc.dart';
+import '../services/notification_service.dart';
 
 /// 전역 Service Locator 인스턴스
 final sl = GetIt.instance;
@@ -50,6 +51,9 @@ Future<void> setupServiceLocator() async {
   sl.registerLazySingleton(() => GetTagStreamUseCase(sl()));
   sl.registerLazySingleton(() => SaveTagUseCase(sl()));
   sl.registerLazySingleton(() => DeleteTagUseCase(sl()));
+
+  // Notification Service
+  sl.registerLazySingleton<NotificationService>(() => NotificationService());
 
   // ---------------------------------------------------------------------------
   // 4. BLoC / Cubit (Presentation Layer)
