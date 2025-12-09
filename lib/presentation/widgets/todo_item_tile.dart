@@ -33,42 +33,81 @@ class TodoItemTile extends StatelessWidget {
             context,
           ).textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.bold);
 
-    return Card(
-      child: InkWell(
-        onTap: onTap,
+    return Container(
+      margin: const EdgeInsets.symmetric(horizontal: 0, vertical: 0), // Dismissible 안에서 사용할 때 margin 조정 권장
+      decoration: BoxDecoration(
+        color: AppTheme.cardSurface,
         borderRadius: BorderRadius.circular(24),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 16.0, horizontal: 20.0),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.center, // 세로 중앙 정렬
-            children: [
-              // 1. 커스텀 체크박스 (왼쪽)
-              Transform.scale(
-                scale: 1.2,
-                child: Checkbox(
-                  value: todo.isCompleted,
-                  onChanged: onCompletedChanged,
-                  activeColor: AppTheme.checkSuccess,
-                  shape: const CircleBorder(),
-                ),
-              ),
-              const SizedBox(width: 12),
-
-              // 2. 중앙 내용 (제목 + 메타 정보)
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    // 제목
-                    Text(
-                      todo.title,
-                      style: textStyle,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
+        boxShadow: [
+          BoxShadow(
+            color: AppTheme.textInk.withOpacity(0.08),
+            offset: const Offset(0, 4),
+            blurRadius: 16,
+            spreadRadius: 0,
+          ),
+        ],
+      ),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(24),
+          child: Padding(
+            padding: const EdgeInsets.all(20.0),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // 1. 커스텀 체크박스 (왼쪽)
+                Padding(
+                  padding: const EdgeInsets.only(top: 2),
+                  child: Transform.scale(
+                    scale: 1.1,
+                    child: Checkbox(
+                      value: todo.isCompleted,
+                      onChanged: onCompletedChanged,
+                      activeColor: AppTheme.checkSuccess,
+                      shape: const CircleBorder(),
+                      side: BorderSide(
+                        color: AppTheme.textInk.withOpacity(0.2), 
+                        width: 1.5
+                      ),
                     ),
-                    const SizedBox(height: 4),
+                  ),
+                ),
+                const SizedBox(width: 12),
 
-                    // 메타 정보 Row (시간, 태그, 서브태스크 등)
+                // 2. 중앙 내용 (제목 + 메타 정보)
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      // 제목
+                      AnimatedDefaultTextStyle(
+                        duration: const Duration(milliseconds: 200),
+                        style: textStyle!, // build 메서드의 textStyle 사용
+                        child: Text(
+                          todo.title,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                      
+                      // 메모가 있으면 표시
+                      if (todo.memo != null && todo.memo!.isNotEmpty && !todo.isCompleted) ...[
+                        const SizedBox(height: 4),
+                        Text(
+                          todo.memo!,
+                          style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                                color: AppTheme.textInk.withOpacity(0.5),
+                              ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ],
+                      
+                      const SizedBox(height: 8),
+
+                      // 메타 정보 Row (시간, 태그, 서브태스크 등)
                     Row(
                       children: [
                         // 시간 표시 (DueDate가 있을 때만)
