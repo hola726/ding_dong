@@ -4,6 +4,7 @@ import '../../../../core/di/service_locator.dart';
 import '../../../blocs/todo/todo_bloc.dart';
 import '../../../blocs/todo/todo_event.dart';
 import '../../../blocs/todo/todo_state.dart';
+import '../../../../core/theme/app_theme.dart';
 import '../../widgets/todo_item_tile.dart';
 import '../add_todo/add_todo_sheet.dart';
 
@@ -82,7 +83,7 @@ class _HomeView extends StatelessWidget {
                           // 오른쪽으로 밀기: 다시 알림 (StartToEnd)
                           background: Container(
                             decoration: BoxDecoration(
-                              color: Colors.blue[400],
+                              color: AppTheme.primaryGreen, // 오가닉 그린 적용
                               borderRadius: BorderRadius.circular(24),
                             ),
                             margin: const EdgeInsets.symmetric(
@@ -98,7 +99,7 @@ class _HomeView extends StatelessWidget {
                           // 왼쪽으로 밀기: 삭제 (EndToStart)
                           secondaryBackground: Container(
                             decoration: BoxDecoration(
-                              color: AppTheme.warningRose,
+                              color: AppTheme.warningRose, // 오가닉 로즈 적용
                               borderRadius: BorderRadius.circular(24),
                             ),
                             margin: const EdgeInsets.symmetric(vertical: 4),
