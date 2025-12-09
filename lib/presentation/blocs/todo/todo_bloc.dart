@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import '../../../core/services/notification_service.dart';
 import '../../../domain/usecases/todo_usecases.dart';
 import 'todo_event.dart';
 import 'todo_state.dart';
@@ -14,6 +15,8 @@ class TodoBloc extends Bloc<TodoEvent, TodoState> {
   final SaveTodoUseCase _saveTodo;
   final DeleteTodoUseCase _deleteTodo;
 
+  final NotificationService _notificationService;
+
   // Stream 구독을 관리하기 위한 Subscription
   StreamSubscription? _todosSubscription;
 
@@ -21,15 +24,18 @@ class TodoBloc extends Bloc<TodoEvent, TodoState> {
     required GetTodoStreamUseCase getTodoStream,
     required SaveTodoUseCase saveTodo,
     required DeleteTodoUseCase deleteTodo,
+    required NotificationService notificationService,
   }) : _getTodoStream = getTodoStream,
        _saveTodo = saveTodo,
        _deleteTodo = deleteTodo,
+       _notificationService = notificationService,
        super(TodoInitial()) {
     // 이벤트 핸들러 등록
     on<LoadTodos>(_onLoadTodos);
     on<AddTodo>(_onAddTodo);
     on<UpdateTodo>(_onUpdateTodo);
     on<DeleteTodo>(_onDeleteTodo);
+    on<ReshowNotification>(_onReshowNotification);
     on<TodosUpdated>(_onTodosUpdated); // 내부 전용 이벤트 (Stream 리스너)
   }
 
@@ -77,6 +83,24 @@ class TodoBloc extends Bloc<TodoEvent, TodoState> {
       await _deleteTodo(event.id);
     } catch (e) {
       emit(TodoError("Failed to delete todo: ${e.toString()}"));
+    }
+  }
+
+  /// 6. 다시 알림 (즉시 발송)
+  Future<void> _onReshowNotification(
+    ReshowNotification event,
+    Emitter<TodoState> emit,
+  ) async {
+    try {
+      // 즉시 알림 발송
+      await _notificationService.showNotification(
+        id: event.todo.id.hashCode,
+        title: '🔔 다시 알림',
+        body: event.todo.title,
+        payload: event.todo.id,
+      );
+    } catch (e) {
+      emit(TodoError("Failed to reshow notification: ${e.toString()}"));
     }
   }
 

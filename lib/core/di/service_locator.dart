@@ -64,6 +64,11 @@ Future<void> setupServiceLocator() async {
   // ---------------------------------------------------------------------------
   // Bloc은 상태를 가지므로 매번 새로운 인스턴스를 생성해야 합니다 (registerFactory).
   sl.registerFactory(
-    () => TodoBloc(getTodoStream: sl(), saveTodo: sl(), deleteTodo: sl()),
+    () => TodoBloc(
+      getTodoStream: sl(),
+      saveTodo: sl(),
+      deleteTodo: sl(),
+      notificationService: sl(),
+    ),
   );
 }

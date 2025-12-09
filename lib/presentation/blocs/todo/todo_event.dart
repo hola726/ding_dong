@@ -41,3 +41,23 @@ class DeleteTodo extends TodoEvent {
   @override
   List<Object?> get props => [id];
 }
+
+/// (내부용) 스트림에서 새로운 데이터가 왔음을 알리는 이벤트
+class TodosUpdated extends TodoEvent {
+  final List<Todo> todos;
+
+  const TodosUpdated(this.todos);
+
+  @override
+  List<Object?> get props => [todos];
+}
+
+/// 할 일 '다시 알림' 하기 이벤트 (즉시 로컬 알림 발송)
+class ReshowNotification extends TodoEvent {
+  final Todo todo;
+
+  const ReshowNotification(this.todo);
+
+  @override
+  List<Object?> get props => [todo];
+}
