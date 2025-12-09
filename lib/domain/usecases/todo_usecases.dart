@@ -1,3 +1,4 @@
+import '../../core/services/notification_service.dart';
 import '../entities/todo.dart';
 import '../repositories/todo_repository.dart';
 
@@ -23,27 +24,56 @@ class GetTodoStreamUseCase {
 /// 할 일 저장(생성/수정) 유즈케이스
 class SaveTodoUseCase {
   final TodoRepository _repository;
+  final NotificationService _notificationService;
 
-  SaveTodoUseCase(this._repository);
+  SaveTodoUseCase(this._repository, this._notificationService);
 
   Future<void> call(Todo todo) async {
-    // 여기에 유효성 검사 로직 등을 추가할 수 있습니다.
-    // 예: 제목이 비어있으면 에러 발생
+    // 유효성 검사
     if (todo.title.trim().isEmpty) {
       throw Exception('Title cannot be empty');
     }
+
+    // 1. DB 저장
     await _repository.saveTodo(todo);
+
+    // 2. 알림 갱신 로직
+    // Todo의 ID(UUID)를 Int로 변환 (Notification ID용)
+    final notificationId = todo.id.hashCode;
+
+    // dueDate와 remindAt 등을 고려하여 알림 스케줄링
+    // 기획서상 remindAt(snooze)이 있으면 그것을 우선, 아니면 dueDate 사용
+    final scheduleTime = todo.remindAt ?? todo.dueDate;
+
+    if (scheduleTime != null && !todo.isCompleted) {
+      // 미래 시간인 경우에만 스케줄링 (NotificationService 내부에서 과거 체크 함)
+      await _notificationService.scheduleNotification(
+        id: notificationId,
+        title: '딩동! 할 일 할 시간이에요 🔔',
+        body: todo.title,
+        scheduledDate: scheduleTime,
+        payload: todo.id,
+      );
+    } else {
+      // 날짜가 없거나 완료된 경우 기존 알림 취소
+      await _notificationService.cancelNotification(notificationId);
+    }
   }
 }
 
 /// 할 일 삭제 유즈케이스
 class DeleteTodoUseCase {
   final TodoRepository _repository;
+  final NotificationService _notificationService;
 
-  DeleteTodoUseCase(this._repository);
+  DeleteTodoUseCase(this._repository, this._notificationService);
 
   Future<void> call(String id) async {
+    // 1. DB 삭제
     await _repository.deleteTodo(id);
+
+    // 2. 알림 취소
+    await _notificationService.cancelNotification(id.hashCode);
   }
 }
 

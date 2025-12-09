@@ -43,8 +43,12 @@ Future<void> setupServiceLocator() async {
 
   // Todo UseCases
   sl.registerLazySingleton(() => GetTodoStreamUseCase(sl()));
-  sl.registerLazySingleton(() => SaveTodoUseCase(sl()));
-  sl.registerLazySingleton(() => DeleteTodoUseCase(sl()));
+  sl.registerLazySingleton(
+    () => SaveTodoUseCase(sl(), sl()),
+  ); // Repo, NotiService
+  sl.registerLazySingleton(
+    () => DeleteTodoUseCase(sl(), sl()),
+  ); // Repo, NotiService
   sl.registerLazySingleton(() => GetTodosByDateUseCase(sl()));
 
   // Tag UseCases
