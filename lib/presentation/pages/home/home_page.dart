@@ -4,6 +4,7 @@ import '../../../../core/di/service_locator.dart';
 import '../../../blocs/todo/todo_bloc.dart';
 import '../../../blocs/todo/todo_event.dart';
 import '../../../blocs/todo/todo_state.dart';
+import '../../../domain/entities/todo.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../widgets/todo_item_tile.dart';
 import '../add_todo/add_todo_sheet.dart';
@@ -168,6 +169,9 @@ class _HomeView extends StatelessWidget {
                                 ),
                               );
                             },
+                            onLongPress: () {
+                              _showSnoozeSheet(context, todo);
+                            },
                           ),
                         );
                       },
@@ -192,6 +196,86 @@ class _HomeView extends StatelessWidget {
           );
         },
         child: const Icon(Icons.add),
+      ),
+    );
+  }
+
+  void _showSnoozeSheet(BuildContext context, Todo todo) {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) {
+        return SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Padding(
+                padding: EdgeInsets.symmetric(vertical: 16),
+                child: Text(
+                  '알림 미루기 💤',
+                  style: TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold,
+                    color: AppTheme.textInk,
+                  ),
+                ),
+              ),
+              ListTile(
+                leading: const Icon(
+                  Icons.timer_10,
+                  color: AppTheme.primaryGreen,
+                ),
+                title: const Text('10분 뒤'),
+                onTap: () {
+                  context.read<TodoBloc>().add(
+                    SnoozeTodo(todo, const Duration(minutes: 10)),
+                  );
+                  Navigator.pop(ctx);
+                  _showSnoozeSnackBar(context, '10분');
+                },
+              ),
+              ListTile(
+                leading: const Icon(Icons.timer, color: AppTheme.primaryGreen),
+                title: const Text('30분 뒤'),
+                onTap: () {
+                  context.read<TodoBloc>().add(
+                    SnoozeTodo(todo, const Duration(minutes: 30)),
+                  );
+                  Navigator.pop(ctx);
+                  _showSnoozeSnackBar(context, '30분');
+                },
+              ),
+              ListTile(
+                leading: const Icon(
+                  Icons.hourglass_bottom,
+                  color: AppTheme.primaryGreen,
+                ),
+                title: const Text('1시간 뒤'),
+                onTap: () {
+                  context.read<TodoBloc>().add(
+                    SnoozeTodo(todo, const Duration(hours: 1)),
+                  );
+                  Navigator.pop(ctx);
+                  _showSnoozeSnackBar(context, '1시간');
+                },
+              ),
+              const SizedBox(height: 16),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  void _showSnoozeSnackBar(BuildContext context, String time) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text("알림을 $time 뒤로 미뤘습니다 🛌"),
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
       ),
     );
   }

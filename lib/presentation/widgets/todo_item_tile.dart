@@ -13,12 +13,14 @@ class TodoItemTile extends StatelessWidget {
   final Todo todo;
   final ValueChanged<bool?> onCompletedChanged; // 체크박스 토글 콜백
   final VoidCallback onTap; // 타일 탭 콜백
+  final VoidCallback? onLongPress; // 타일 길게 누르기 콜백 (Snooze)
 
   const TodoItemTile({
     super.key,
     required this.todo,
     required this.onCompletedChanged,
     required this.onTap,
+    this.onLongPress,
   });
 
   @override
@@ -54,6 +56,7 @@ class TodoItemTile extends StatelessWidget {
         color: Colors.transparent,
         child: InkWell(
           onTap: onTap,
+          onLongPress: onLongPress,
           borderRadius: BorderRadius.circular(24),
           child: Padding(
             padding: const EdgeInsets.all(20.0),

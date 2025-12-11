@@ -36,6 +36,7 @@ class TodoBloc extends Bloc<TodoEvent, TodoState> {
     on<UpdateTodo>(_onUpdateTodo);
     on<DeleteTodo>(_onDeleteTodo);
     on<ReshowNotification>(_onReshowNotification);
+    on<SnoozeTodo>(_onSnoozeTodo);
     on<TodosUpdated>(_onTodosUpdated); // 내부 전용 이벤트 (Stream 리스너)
   }
 
@@ -101,6 +102,21 @@ class TodoBloc extends Bloc<TodoEvent, TodoState> {
       );
     } catch (e) {
       emit(TodoError("Failed to reshow notification: ${e.toString()}"));
+    }
+  }
+
+  /// 7. 미루기 (Snooze)
+  Future<void> _onSnoozeTodo(SnoozeTodo event, Emitter<TodoState> emit) async {
+    try {
+      final newRemindAt = DateTime.now().add(event.duration);
+      final updatedTodo = event.todo.copyWith(remindAt: newRemindAt);
+
+      // 저장 (SaveTodoUseCase 내부에서 자동으로 scheduleNotification 호출됨)
+      await _saveTodo(updatedTodo);
+
+      // 스낵바 등을 위해 에러가 아니면 별도 state emit 안 함 (Stream 업데이트)
+    } catch (e) {
+      emit(TodoError("Failed to snooze todo: ${e.toString()}"));
     }
   }
 

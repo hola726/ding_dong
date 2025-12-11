@@ -61,3 +61,14 @@ class ReshowNotification extends TodoEvent {
   @override
   List<Object?> get props => [todo];
 }
+
+/// 할 일 '미루기' 이벤트 (Snooze)
+class SnoozeTodo extends TodoEvent {
+  final Todo todo;
+  final Duration duration;
+
+  const SnoozeTodo(this.todo, this.duration);
+
+  @override
+  List<Object?> get props => [todo, duration];
+}
