@@ -34,7 +34,10 @@ class TodoItemTile extends StatelessWidget {
           ).textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.bold);
 
     return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 0, vertical: 0), // Dismissible 안에서 사용할 때 margin 조정 권장
+      margin: const EdgeInsets.symmetric(
+        horizontal: 0,
+        vertical: 0,
+      ), // Dismissible 안에서 사용할 때 margin 조정 권장
       decoration: BoxDecoration(
         color: AppTheme.cardSurface,
         borderRadius: BorderRadius.circular(24),
@@ -68,8 +71,8 @@ class TodoItemTile extends StatelessWidget {
                       activeColor: AppTheme.checkSuccess,
                       shape: const CircleBorder(),
                       side: BorderSide(
-                        color: AppTheme.textInk.withOpacity(0.2), 
-                        width: 1.5
+                        color: AppTheme.textInk.withOpacity(0.2),
+                        width: 1.5,
                       ),
                     ),
                   ),
@@ -91,80 +94,84 @@ class TodoItemTile extends StatelessWidget {
                           overflow: TextOverflow.ellipsis,
                         ),
                       ),
-                      
+
                       // 메모가 있으면 표시
-                      if (todo.memo != null && todo.memo!.isNotEmpty && !todo.isCompleted) ...[
+                      if (todo.memo != null &&
+                          todo.memo!.isNotEmpty &&
+                          !todo.isCompleted) ...[
                         const SizedBox(height: 4),
                         Text(
                           todo.memo!,
-                          style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          style: Theme.of(context).textTheme.bodySmall
+                              ?.copyWith(
                                 color: AppTheme.textInk.withOpacity(0.5),
                               ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         ),
                       ],
-                      
+
                       const SizedBox(height: 8),
 
                       // 메타 정보 Row (시간, 태그, 서브태스크 등)
-                    Row(
-                      children: [
-                        // 시간 표시 (DueDate가 있을 때만)
-                        if (todo.dueDate != null) ...[
-                          Icon(
-                            Icons.access_time_rounded,
-                            size: 14,
-                            color: AppTheme.textInk.withOpacity(0.6),
-                          ),
-                          const SizedBox(width: 4),
-                          Text(
-                            DateFormat('HH:mm').format(todo.dueDate!),
-                            style: Theme.of(context).textTheme.bodySmall
-                                ?.copyWith(
-                                  color: AppTheme.textInk.withOpacity(0.6),
-                                ),
-                          ),
-                          const SizedBox(width: 8),
-                        ],
-
-                        // 서브태스크 진행도 (있을 때만)
-                        if (todo.subtasks.isNotEmpty) ...[
-                          Icon(
-                            Icons.checklist_rounded,
-                            size: 14,
-                            color: AppTheme.textInk.withOpacity(0.6),
-                          ),
-                          const SizedBox(width: 4),
-                          Text(
-                            '${todo.subtasks.where((s) => s.isCompleted).length}/${todo.subtasks.length}',
-                            style: Theme.of(context).textTheme.bodySmall
-                                ?.copyWith(
-                                  color: AppTheme.textInk.withOpacity(0.6),
-                                ),
-                          ),
-                          const SizedBox(width: 8),
-                        ],
-
-                        // 태그 점 (Tag Dots)
-                        if (todo.tagIds.isNotEmpty) ...[
-                          // 임시로 색상 하드코딩 (실제로는 Tag Repository에서 조회 필요하지만, UI 데모용)
-                          // TODO: Tag Entity 조회 로직 연동 필요
-                          Container(
-                            width: 8,
-                            height: 8,
-                            decoration: const BoxDecoration(
-                              color: AppTheme.primaryGreen, // 태그 색상 예시
-                              shape: BoxShape.circle,
+                      Row(
+                        children: [
+                          // 시간 표시 (DueDate가 있을 때만)
+                          if (todo.dueDate != null) ...[
+                            Icon(
+                              Icons.access_time_rounded,
+                              size: 14,
+                              color: AppTheme.textInk.withOpacity(0.6),
                             ),
-                          ),
+                            const SizedBox(width: 4),
+                            Text(
+                              DateFormat('HH:mm').format(todo.dueDate!),
+                              style: Theme.of(context).textTheme.bodySmall
+                                  ?.copyWith(
+                                    color: AppTheme.textInk.withOpacity(0.6),
+                                  ),
+                            ),
+                            const SizedBox(width: 8),
+                          ],
+
+                          // 서브태스크 진행도 (있을 때만)
+                          if (todo.subtasks.isNotEmpty) ...[
+                            Icon(
+                              Icons.checklist_rounded,
+                              size: 14,
+                              color: AppTheme.textInk.withOpacity(0.6),
+                            ),
+                            const SizedBox(width: 4),
+                            Text(
+                              '${todo.subtasks.where((s) => s.isCompleted).length}/${todo.subtasks.length}',
+                              style: Theme.of(context).textTheme.bodySmall
+                                  ?.copyWith(
+                                    color: AppTheme.textInk.withOpacity(0.6),
+                                  ),
+                            ),
+                            const SizedBox(width: 8),
+                          ],
+
+                          // 태그 점 (Tag Dots)
+                          if (todo.tagIds.isNotEmpty) ...[
+                            // 임시로 색상 하드코딩 (실제로는 Tag Repository에서 조회 필요하지만, UI 데모용)
+                            // TODO: Tag Entity 조회 로직 연동 필요
+                            Container(
+                              width: 8,
+                              height: 8,
+                              decoration: const BoxDecoration(
+                                color: AppTheme.primaryGreen, // 태그 색상 예시
+                                shape: BoxShape.circle,
+                              ),
+                            ),
+                          ],
                         ],
-                      ],
-                    ),
-                  ],
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
