@@ -6,6 +6,7 @@ import '../../data/repositories/todo_repository_impl.dart';
 import '../../domain/repositories/tag_repository.dart';
 import '../../domain/repositories/todo_repository.dart';
 import '../../domain/usecases/tag_usecases.dart';
+import '../../domain/usecases/complete_todo_usecase.dart';
 import '../../domain/usecases/todo_usecases.dart';
 import '../../presentation/blocs/todo/todo_bloc.dart';
 import '../services/notification_service.dart';
@@ -36,6 +37,9 @@ Future<void> setupServiceLocator() async {
     () => TagRepositoryImpl(sl()), // sl()이 TagLocalDataSource를 주입
   );
 
+  // Notification Service
+  sl.registerLazySingleton<NotificationService>(() => NotificationService());
+
   // ---------------------------------------------------------------------------
   // 3. Use Case (업무 로직)
   // ---------------------------------------------------------------------------
@@ -50,14 +54,14 @@ Future<void> setupServiceLocator() async {
     () => DeleteTodoUseCase(sl(), sl()),
   ); // Repo, NotiService
   sl.registerLazySingleton(() => GetTodosByDateUseCase(sl()));
+  sl.registerLazySingleton(
+    () => CompleteTodoUseCase(sl()),
+  ); // SaveTodoUseCase 의존성 주입
 
   // Tag UseCases
   sl.registerLazySingleton(() => GetTagStreamUseCase(sl()));
   sl.registerLazySingleton(() => SaveTagUseCase(sl()));
   sl.registerLazySingleton(() => DeleteTagUseCase(sl()));
-
-  // Notification Service
-  sl.registerLazySingleton<NotificationService>(() => NotificationService());
 
   // ---------------------------------------------------------------------------
   // 4. BLoC / Cubit (Presentation Layer)
@@ -68,6 +72,7 @@ Future<void> setupServiceLocator() async {
       getTodoStream: sl(),
       saveTodo: sl(),
       deleteTodo: sl(),
+      completeTodo: sl(), // 추가
       notificationService: sl(),
     ),
   );
