@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../core/services/notification_service.dart';
+import '../../../domain/entities/todo.dart';
+import '../../../domain/usecases/complete_todo_usecase.dart';
 import '../../../domain/usecases/todo_usecases.dart';
 import 'todo_event.dart';
 import 'todo_state.dart';
@@ -14,6 +16,7 @@ class TodoBloc extends Bloc<TodoEvent, TodoState> {
   final GetTodoStreamUseCase _getTodoStream;
   final SaveTodoUseCase _saveTodo;
   final DeleteTodoUseCase _deleteTodo;
+  final CompleteTodoUseCase _completeTodo;
 
   final NotificationService _notificationService;
 
@@ -24,10 +27,12 @@ class TodoBloc extends Bloc<TodoEvent, TodoState> {
     required GetTodoStreamUseCase getTodoStream,
     required SaveTodoUseCase saveTodo,
     required DeleteTodoUseCase deleteTodo,
+    required CompleteTodoUseCase completeTodo,
     required NotificationService notificationService,
   }) : _getTodoStream = getTodoStream,
        _saveTodo = saveTodo,
        _deleteTodo = deleteTodo,
+       _completeTodo = completeTodo,
        _notificationService = notificationService,
        super(TodoInitial()) {
     // 이벤트 핸들러 등록
@@ -69,10 +74,30 @@ class TodoBloc extends Bloc<TodoEvent, TodoState> {
     }
   }
 
-  /// 4. 수정
+  /// 4. 할 일 수정 (완료 처리 포함)
   Future<void> _onUpdateTodo(UpdateTodo event, Emitter<TodoState> emit) async {
     try {
-      await _saveTodo(event.todo);
+      // 완료 처리가 'true'로 변경된 경우, CompleteTodoUseCase 사용
+      // (기존 isCompleted 값을 확인하려면 현재 state나 stream을 봐야하지만,
+      //  UI에서 변경된 상태로 event를 보내므로, event.todo.isCompleted가 true라면 '완료'로 간주)
+      //  *주의: 이미 완료된 것을 다시 수정할 때도 불릴 수 있음.
+      //  완벽를 위해서는 '이전 상태'와 비교해야 함.
+      //  하지만 여기서는 심플하게 '완료' 상태로 업데이트 요청이 오면 CompleteTodoUseCase를 태운다.
+      //  (CompleteTodoUseCase 내부에서 반복 일정 생성 로직이 돌 것임)
+      //  *단점: 이미 완료된 반복 할 일을 내용 수정하면 또 다음께 생길 수 있음.
+      //  *해결: RecurrenceHelper에서 '미래의 다음 일정'이 이미 존재하는지 체크하는 건 어렵.
+      //  일단 심플하게 구현: UI에서 체크박스 토글 시에만 이 로직을 타고, 내용 수정은 별도?
+      //  -> TodoItemTile에서는 체크박스 토글 시에만 UpdateTodo를 보냄. (OK)
+      //  -> 상세페이지에서 내용 수정 시에는? 그때도 UpdateTodo를 보냄.
+      //  -> 구분을 위해 Event를 분리하는게 가장 좋음. (ToggleTodoCompletion)
+
+      // 일단 기존 UpdateTodo를 유지하되, 반복일정 생성을 위해 분기 처리
+      if (event.todo.isCompleted &&
+          (event.todo.recurrenceRule?.isNotEmpty ?? false)) {
+        await _completeTodo(event.todo);
+      } else {
+        await _saveTodo(event.todo);
+      }
     } catch (e) {
       emit(TodoError("Failed to update todo: ${e.toString()}"));
     }

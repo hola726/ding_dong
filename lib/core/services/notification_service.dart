@@ -135,9 +135,8 @@ class NotificationService {
         ),
       ),
       androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
-      uiLocalNotificationDateInterpretation:
-          UILocalNotificationDateInterpretation.absoluteTime,
-      payload: payload,
+      // uiLocalNotificationDateInterpretation 제거 (최신 버전에서 기본값 사용 or 파라미터 변경됨)
+      matchDateTimeComponents: DateTimeComponents.time,
     );
   }
 

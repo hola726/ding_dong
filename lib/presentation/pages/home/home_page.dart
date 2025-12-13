@@ -1,10 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/di/service_locator.dart';
-import '../../../blocs/todo/todo_bloc.dart';
-import '../../../blocs/todo/todo_event.dart';
-import '../../../blocs/todo/todo_state.dart';
+import '../../blocs/todo/todo_bloc.dart';
+import '../../blocs/todo/todo_event.dart';
+import '../../blocs/todo/todo_state.dart';
+import '../../blocs/tag/tag_bloc.dart'; // Import TagBloc
+import '../../blocs/tag/tag_event.dart';
+import '../../blocs/tag/tag_state.dart';
 import '../../../domain/entities/todo.dart';
+import '../../../domain/entities/tag.dart'; // Import Tag Entity
 import '../../../../core/theme/app_theme.dart';
 import '../../widgets/todo_item_tile.dart';
 import '../add_todo/add_todo_sheet.dart';
@@ -14,9 +18,13 @@ class HomePage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // DI(sl)를 통해 TodoBloc 인스턴스를 생성하여 주입
-    return BlocProvider(
-      create: (_) => sl<TodoBloc>()..add(LoadTodos()),
+    // DI(sl)를 통해 TodoBloc 및 TagBloc 인스턴스를 생성하여 주입
+    // MultiBlocProvider를 사용하여 여러 BLoC을 동시에 제공
+    return MultiBlocProvider(
+      providers: [
+        BlocProvider<TodoBloc>(create: (_) => sl<TodoBloc>()..add(LoadTodos())),
+        BlocProvider<TagBloc>(create: (_) => sl<TagBloc>()..add(LoadTags())),
+      ],
       child: const _HomeView(),
     );
   }
@@ -42,137 +50,144 @@ class _HomeView extends StatelessWidget {
                   if (state is TodoLoading) {
                     return const Center(child: CircularProgressIndicator());
                   } else if (state is TodoLoaded) {
-                    if (state.todos.isEmpty) {
-                      return const Center(
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Icon(
-                              Icons.spa_rounded,
-                              size: 48,
-                              color: AppTheme.primaryGreen,
+                    return BlocBuilder<TagBloc, TagState>(
+                      builder: (context, tagState) {
+                        final allTags = (tagState is TagLoaded)
+                            ? tagState.tags
+                            : <Tag>[];
+
+                        if (state.todos.isEmpty) {
+                          return const Center(
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Icon(
+                                  Icons.spa_rounded,
+                                  size: 48,
+                                  color: AppTheme.primaryGreen,
+                                ),
+                                SizedBox(height: 16),
+                                Text(
+                                  '할 일이 없습니다.\n따뜻한 차 한 잔 어때요? 🍵',
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    color: AppTheme.textInk,
+                                    height: 1.5,
+                                    fontSize: 16,
+                                  ),
+                                ),
+                              ],
                             ),
-                            SizedBox(height: 16),
-                            Text(
-                              '할 일이 없습니다.\n따뜻한 차 한 잔 어때요? 🍵',
-                              textAlign: TextAlign.center,
-                              style: TextStyle(
-                                color: AppTheme.textInk,
-                                height: 1.5,
-                                fontSize: 16,
+                          );
+                        }
+                        return ListView.separated(
+                          padding: const EdgeInsets.fromLTRB(20, 0, 20, 100),
+                          itemCount: state.todos.length,
+                          separatorBuilder: (context, index) =>
+                              const SizedBox(height: 12),
+                          itemBuilder: (context, index) {
+                            final todo = state.todos[index];
+                            final todoTags = allTags
+                                .where((tag) => todo.tagIds.contains(tag.id))
+                                .toList();
+
+                            return Dismissible(
+                              key: Key(todo.id),
+                              direction: DismissDirection.horizontal,
+                              background: Container(
+                                decoration: BoxDecoration(
+                                  color: AppTheme.primaryGreen,
+                                  borderRadius: BorderRadius.circular(24),
+                                ),
+                                margin: const EdgeInsets.symmetric(vertical: 4),
+                                padding: const EdgeInsets.only(left: 24),
+                                alignment: Alignment.centerLeft,
+                                child: const Icon(
+                                  Icons.notifications_active,
+                                  color: Colors.white,
+                                ),
                               ),
-                            ),
-                          ],
-                        ),
-                      );
-                    }
-                    return ListView.separated(
-                      padding: const EdgeInsets.fromLTRB(
-                        20,
-                        0,
-                        20,
-                        100,
-                      ), // Bottom padding for FAB
-                      itemCount: state.todos.length,
-                      separatorBuilder: (context, index) =>
-                          const SizedBox(height: 12),
-                      itemBuilder: (context, index) {
-                        final todo = state.todos[index];
-                        return Dismissible(
-                          key: Key(todo.id),
-                          direction: DismissDirection.horizontal,
-                          // 오른쪽으로 밀기: 다시 알림 (StartToEnd)
-                          background: Container(
-                            decoration: BoxDecoration(
-                              color: AppTheme.primaryGreen, // 오가닉 그린 적용
-                              borderRadius: BorderRadius.circular(24),
-                            ),
-                            margin: const EdgeInsets.symmetric(
-                              vertical: 4,
-                            ), // Card margin 보정
-                            padding: const EdgeInsets.only(left: 24),
-                            alignment: Alignment.centerLeft,
-                            child: const Icon(
-                              Icons.notifications_active,
-                              color: Colors.white,
-                            ),
-                          ),
-                          // 왼쪽으로 밀기: 삭제 (EndToStart)
-                          secondaryBackground: Container(
-                            decoration: BoxDecoration(
-                              color: AppTheme.warningRose, // 오가닉 로즈 적용
-                              borderRadius: BorderRadius.circular(24),
-                            ),
-                            margin: const EdgeInsets.symmetric(vertical: 4),
-                            padding: const EdgeInsets.only(right: 24),
-                            alignment: Alignment.centerRight,
-                            child: const Icon(
-                              Icons.delete_outline,
-                              color: Colors.white,
-                              size: 28,
-                            ),
-                          ),
-                          confirmDismiss: (direction) async {
-                            if (direction == DismissDirection.startToEnd) {
-                              context.read<TodoBloc>().add(
-                                ReshowNotification(todo),
-                              );
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(
-                                  content: Text(
-                                    "'${todo.title}' 알림을 다시 보냈습니다 🔔",
-                                  ),
-                                  behavior: SnackBarBehavior.floating,
-                                  duration: const Duration(seconds: 1),
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(10),
-                                  ),
+                              secondaryBackground: Container(
+                                decoration: BoxDecoration(
+                                  color: AppTheme.warningRose,
+                                  borderRadius: BorderRadius.circular(24),
                                 ),
-                              );
-                              return false;
-                            } else if (direction ==
-                                DismissDirection.endToStart) {
-                              return true;
-                            }
-                            return false;
+                                margin: const EdgeInsets.symmetric(vertical: 4),
+                                padding: const EdgeInsets.only(right: 24),
+                                alignment: Alignment.centerRight,
+                                child: const Icon(
+                                  Icons.delete_outline,
+                                  color: Colors.white,
+                                  size: 28,
+                                ),
+                              ),
+                              confirmDismiss: (direction) async {
+                                if (direction == DismissDirection.startToEnd) {
+                                  context.read<TodoBloc>().add(
+                                    ReshowNotification(todo),
+                                  );
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(
+                                      content: Text(
+                                        "'${todo.title}' 알림을 다시 보냈습니다 🔔",
+                                      ),
+                                      behavior: SnackBarBehavior.floating,
+                                      duration: const Duration(seconds: 1),
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(10),
+                                      ),
+                                    ),
+                                  );
+                                  return false;
+                                } else if (direction ==
+                                    DismissDirection.endToStart) {
+                                  return true;
+                                }
+                                return false;
+                              },
+                              onDismissed: (direction) {
+                                if (direction == DismissDirection.endToStart) {
+                                  context.read<TodoBloc>().add(
+                                    DeleteTodo(todo.id),
+                                  );
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(
+                                      content: const Text("할 일이 삭제되었습니다 🍂"),
+                                      behavior: SnackBarBehavior.floating,
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(10),
+                                      ),
+                                    ),
+                                  );
+                                }
+                              },
+                              child: TodoItemTile(
+                                todo: todo,
+                                tags: todoTags,
+                                onCompletedChanged: (value) {
+                                  if (value == null) return;
+                                  final updatedTodo = todo.copyWith(
+                                    isCompleted: value,
+                                  );
+                                  context.read<TodoBloc>().add(
+                                    UpdateTodo(updatedTodo),
+                                  );
+                                },
+                                onTap: () {
+                                  showModalBottomSheet(
+                                    context: context,
+                                    isScrollControlled: true,
+                                    backgroundColor: Colors.transparent,
+                                    builder: (context) =>
+                                        AddTodoSheet(todo: todo),
+                                  );
+                                },
+                                onLongPress: () {
+                                  _showSnoozeSheet(context, todo);
+                                },
+                              ),
+                            );
                           },
-                          onDismissed: (direction) {
-                            if (direction == DismissDirection.endToStart) {
-                              context.read<TodoBloc>().add(DeleteTodo(todo.id));
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(
-                                  content: const Text("할 일이 삭제되었습니다 🍂"),
-                                  behavior: SnackBarBehavior.floating,
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(10),
-                                  ),
-                                ),
-                              );
-                            }
-                          },
-                          child: TodoItemTile(
-                            todo: todo,
-                            onCompletedChanged: (value) {
-                              if (value == null) return;
-                              final updatedTodo = todo.copyWith(
-                                isCompleted: value,
-                              );
-                              context.read<TodoBloc>().add(
-                                UpdateTodo(updatedTodo),
-                              );
-                            },
-                            onTap: () {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(
-                                  content: Text(todo.title),
-                                  duration: const Duration(seconds: 1),
-                                ),
-                              );
-                            },
-                            onLongPress: () {
-                              _showSnoozeSheet(context, todo);
-                            },
-                          ),
                         );
                       },
                     );
@@ -316,7 +331,7 @@ class _HomeHeader extends StatelessWidget {
               Text(
                 '오늘의 할 일을 확인해보세요',
                 style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                  color: AppTheme.textInk.withOpacity(0.6),
+                  color: AppTheme.textInk.withValues(alpha: 0.6),
                 ),
               ),
             ],
@@ -329,7 +344,7 @@ class _HomeHeader extends StatelessWidget {
               shape: BoxShape.circle,
               boxShadow: [
                 BoxShadow(
-                  color: Colors.black.withOpacity(0.05),
+                  color: Colors.black.withValues(alpha: 0.05),
                   blurRadius: 10,
                   offset: const Offset(0, 4),
                 ),

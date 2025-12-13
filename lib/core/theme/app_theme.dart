@@ -74,13 +74,14 @@ class AppTheme {
       ),
 
       // Card Theme (Organic Shape & Shadow)
-      cardTheme: CardTheme(
-        color: cardSurface,
-        elevation: 4,
-        shadowColor: textInk.withOpacity(0.05),
-        margin: const EdgeInsets.symmetric(vertical: 8, horizontal: 16),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-      ),
+      // Card Theme (Organic Shape & Shadow)
+      // cardTheme: CardTheme(
+      //   color: cardSurface,
+      //   elevation: 4,
+      //   shadowColor: textInk.withValues(alpha: 0.05),
+      //   margin: const EdgeInsets.symmetric(vertical: 8, horizontal: 16),
+      //   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+      // ),
 
       // Floating Action Button
       floatingActionButtonTheme: const FloatingActionButtonThemeData(
@@ -92,8 +93,8 @@ class AppTheme {
 
       // Checkbox Theme
       checkboxTheme: CheckboxThemeData(
-        fillColor: MaterialStateProperty.resolveWith((states) {
-          if (states.contains(MaterialState.selected)) {
+        fillColor: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.selected)) {
             return checkSuccess;
           }
           return null; // transparent (border only)

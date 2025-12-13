@@ -4,15 +4,19 @@ import 'package:intl/intl.dart';
 import 'package:uuid/uuid.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../domain/entities/todo.dart';
+import '../../../domain/entities/tag.dart'; // Import Tag
 import '../../blocs/todo/todo_bloc.dart';
 import '../../blocs/todo/todo_event.dart';
+import '../tags/tag_management_sheet.dart'; // Import Tag Sheet
 
 /// 할 일 추가/수정 시트 (Modal Bottom Sheet)
 ///
 /// [HomePage]의 FAB를 눌렀을 때 나타나는 입력 폼입니다.
 /// 제목, 메모, 태그, 날짜 등을 입력받아 [TodoBloc]에 이벤트를 전송합니다.
 class AddTodoSheet extends StatefulWidget {
-  const AddTodoSheet({super.key});
+  final Todo? todo; // 수정 시 전달받을 할 일 객체
+
+  const AddTodoSheet({super.key, this.todo});
 
   @override
   State<AddTodoSheet> createState() => _AddTodoSheetState();
@@ -22,8 +26,34 @@ class _AddTodoSheetState extends State<AddTodoSheet> {
   final _titleController = TextEditingController();
   final _memoController = TextEditingController();
   DateTime? _selectedDate;
-  // TODO: 태그 선택 로직 구현 필요 (일단 하드코딩된 태그 ID 사용)
-  final List<String> _selectedTagIds = [];
+
+  List<String> _selectedTagIds = [];
+  Tag? _displayTag; // UI에 표시할 태그 (하나만 표시하거나 대표 태그) - 현재 로직상 1개만 선택 가정?
+  // TODO: 다중 태그 지원 시 List<Tag>로 변경 필요. 현재 UI는 칩 하나이므로 단일 태그처럼 동작.
+  // 하지만 DB는 List<String>. 일단 TagManagementSheet에서 하나만 선택하게 하거나,
+  // 여러개 선택 시 "Tag1 외 2개" 등으로 표시.
+  // 여기서는 간단히 "마지막으로 선택한 태그"를 보여주는 식으로 구현.
+
+  String? _recurrenceRule; // 반복 규칙 (RRULE)
+
+  @override
+  void initState() {
+    super.initState();
+    // 수정 모드인 경우 초기값 설정
+    if (widget.todo != null) {
+      _titleController.text = widget.todo!.title;
+      _memoController.text = widget.todo!.memo ?? '';
+      _selectedDate = widget.todo!.dueDate;
+      _selectedTagIds = List.from(widget.todo!.tagIds);
+      _recurrenceRule = widget.todo!.recurrenceRule;
+      // Tag 정보는 ID만 있으므로, 이름을 보여주려면 TagRepository에서 조회 필요.
+      // 하지만 여기서는 간단히 ID만 가지고 있다가,
+      // 만약 수정 모드인데 태그가 있다면 "태그 N개" 등으로 표시하거나,
+      // 별도 조회가 없으므로 '태그'라고 그냥 둠 (TodoItemTile에서는 조회해서 보여줌).
+      // 개선: Todo 객체에 Tag 정보가 없으면 보여주기 어려움.
+      // 일단 수정 시에는 태그 이름 안뜨고 "태그"라고 뜨더라도 기능상 문제는 없음.
+    }
+  }
 
   @override
   void dispose() {
@@ -36,21 +66,36 @@ class _AddTodoSheetState extends State<AddTodoSheet> {
     final title = _titleController.text.trim();
     if (title.isEmpty) return;
 
-    final newTodo = Todo(
-      id: const Uuid().v4(),
-      title: title,
-      memo: _memoController.text.trim().isEmpty
-          ? null
-          : _memoController.text.trim(),
-      isCompleted: false,
-      createdAt: DateTime.now(),
-      dueDate: _selectedDate,
-      tagIds: _selectedTagIds,
-      subtasks: const [], // TODO: 서브태스크 입력 UI 추가
-    );
-
-    // BLoC에 추가 이벤트 전송
-    context.read<TodoBloc>().add(AddTodo(newTodo));
+    if (widget.todo != null) {
+      // 수정 (Update)
+      final updatedTodo = widget.todo!.copyWith(
+        title: title,
+        memo: _memoController.text.trim().isEmpty
+            ? null
+            : _memoController.text.trim(),
+        dueDate: _selectedDate,
+        tagIds: _selectedTagIds,
+        recurrenceRule: _recurrenceRule,
+        // isCompleted, createdAt 등은 유지됨
+      );
+      context.read<TodoBloc>().add(UpdateTodo(updatedTodo));
+    } else {
+      // 추가 (Add)
+      final newTodo = Todo(
+        id: const Uuid().v4(),
+        title: title,
+        memo: _memoController.text.trim().isEmpty
+            ? null
+            : _memoController.text.trim(),
+        isCompleted: false,
+        createdAt: DateTime.now(),
+        dueDate: _selectedDate,
+        tagIds: _selectedTagIds,
+        subtasks: const [], // TODO: 서브태스크 입력 UI 추가
+        recurrenceRule: _recurrenceRule,
+      );
+      context.read<TodoBloc>().add(AddTodo(newTodo));
+    }
 
     // 시트 닫기
     Navigator.pop(context);
@@ -86,10 +131,113 @@ class _AddTodoSheetState extends State<AddTodoSheet> {
     }
   }
 
+  void _showRecurrencePicker() {
+    showModalBottomSheet(
+      context: context,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (context) {
+        return SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ListTile(
+                title: const Text('반복 안함'),
+                onTap: () {
+                  setState(() => _recurrenceRule = null);
+                  Navigator.pop(context);
+                },
+                trailing: _recurrenceRule == null
+                    ? const Icon(Icons.check, color: AppTheme.primaryGreen)
+                    : null,
+              ),
+              ListTile(
+                title: const Text('매일'),
+                onTap: () {
+                  setState(() => _recurrenceRule = 'FREQ=DAILY;INTERVAL=1');
+                  Navigator.pop(context);
+                },
+                trailing: _recurrenceRule == 'FREQ=DAILY;INTERVAL=1'
+                    ? const Icon(Icons.check, color: AppTheme.primaryGreen)
+                    : null,
+              ),
+              ListTile(
+                title: const Text('매주'),
+                onTap: () {
+                  setState(() => _recurrenceRule = 'FREQ=WEEKLY;INTERVAL=1');
+                  Navigator.pop(context);
+                },
+                trailing: _recurrenceRule == 'FREQ=WEEKLY;INTERVAL=1'
+                    ? const Icon(Icons.check, color: AppTheme.primaryGreen)
+                    : null,
+              ),
+              ListTile(
+                title: const Text('매월'),
+                onTap: () {
+                  setState(() => _recurrenceRule = 'FREQ=MONTHLY;INTERVAL=1');
+                  Navigator.pop(context);
+                },
+                trailing: _recurrenceRule == 'FREQ=MONTHLY;INTERVAL=1'
+                    ? const Icon(Icons.check, color: AppTheme.primaryGreen)
+                    : null,
+              ),
+              ListTile(
+                title: const Text('매년'),
+                onTap: () {
+                  setState(() => _recurrenceRule = 'FREQ=YEARLY;INTERVAL=1');
+                  Navigator.pop(context);
+                },
+                trailing: _recurrenceRule == 'FREQ=YEARLY;INTERVAL=1'
+                    ? const Icon(Icons.check, color: AppTheme.primaryGreen)
+                    : null,
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  void _showTagManagementSheet() {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (context) => TagManagementSheet(
+        onTagSelected: (tag) {
+          setState(() {
+            _displayTag = tag;
+            if (!_selectedTagIds.contains(tag.id)) {
+              _selectedTagIds.add(tag.id);
+            }
+          });
+        },
+      ),
+    );
+  }
+
+  String _getRecurrenceLabel() {
+    if (_recurrenceRule == null) return '반복';
+    if (_recurrenceRule!.contains('DAILY')) return '매일';
+    if (_recurrenceRule!.contains('WEEKLY')) return '매주';
+    if (_recurrenceRule!.contains('MONTHLY')) return '매월';
+    if (_recurrenceRule!.contains('YEARLY')) return '매년';
+    return '반복';
+  }
+
+  Color _hexToColor(String hex) {
+    final buffer = StringBuffer();
+    if (hex.length == 6 || hex.length == 7) buffer.write('ff');
+    buffer.write(hex.replaceFirst('#', ''));
+    return Color(int.parse(buffer.toString(), radix: 16));
+  }
+
   @override
   Widget build(BuildContext context) {
     // 키보드가 올라왔을 때 패딩 처리
     final bottomPadding = MediaQuery.of(context).viewInsets.bottom;
+    final isEditMode = widget.todo != null;
 
     return Container(
       padding: EdgeInsets.fromLTRB(24, 24, 24, bottomPadding + 24),
@@ -120,13 +268,15 @@ class _AddTodoSheetState extends State<AddTodoSheet> {
           // 제목 입력
           TextField(
             controller: _titleController,
-            autofocus: true,
+            autofocus: !isEditMode, // 수정 모드일 때는 자동 포커스 끄기
             style: Theme.of(
               context,
             ).textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.bold),
             decoration: InputDecoration(
               hintText: '무슨 일을 해야 하나요?',
-              hintStyle: TextStyle(color: AppTheme.textInk.withOpacity(0.4)),
+              hintStyle: TextStyle(
+                color: AppTheme.textInk.withValues(alpha: 0.4),
+              ),
               border: InputBorder.none,
               contentPadding: EdgeInsets.zero,
             ),
@@ -144,14 +294,14 @@ class _AddTodoSheetState extends State<AddTodoSheet> {
               hintText: '메모 추가...',
               hintStyle: TextStyle(
                 fontSize: 14,
-                color: AppTheme.textInk.withOpacity(0.4),
+                color: AppTheme.textInk.withValues(alpha: 0.1),
               ),
               border: InputBorder.none,
               contentPadding: EdgeInsets.zero,
               icon: Icon(
                 Icons.notes_rounded,
                 size: 20,
-                color: AppTheme.textInk.withOpacity(0.4),
+                color: AppTheme.textInk.withValues(alpha: 0.6),
               ),
             ),
           ),
@@ -173,14 +323,28 @@ class _AddTodoSheetState extends State<AddTodoSheet> {
                 ),
                 const SizedBox(width: 8),
 
-                // 태그 선택 버튼 (임시 구현)
+                // 반복 선택 버튼
+                _OptionChip(
+                  icon: Icons.repeat_rounded,
+                  label: _getRecurrenceLabel(),
+                  isActive: _recurrenceRule != null,
+                  onTap: _showRecurrencePicker,
+                ),
+                const SizedBox(width: 8),
+
+                // 태그 선택 버튼
                 _OptionChip(
                   icon: Icons.tag_rounded,
-                  label: '태그',
-                  isActive: false, // 구현 예정
-                  onTap: () {
-                    // TODO: 태그 선택 모달
-                  },
+                  label:
+                      _displayTag?.name ??
+                      (_selectedTagIds.isNotEmpty
+                          ? '태그 (${_selectedTagIds.length})'
+                          : '태그'),
+                  isActive: _selectedTagIds.isNotEmpty,
+                  customColor: _displayTag != null
+                      ? _hexToColor(_displayTag!.colorHex)
+                      : null,
+                  onTap: _showTagManagementSheet,
                 ),
                 const SizedBox(width: 8),
 
@@ -210,9 +374,9 @@ class _AddTodoSheetState extends State<AddTodoSheet> {
                 borderRadius: BorderRadius.circular(16),
               ),
             ),
-            child: const Text(
-              '저장',
-              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+            child: Text(
+              widget.todo != null ? '수정 완료' : '추가하기',
+              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
             ),
           ),
         ],
@@ -227,16 +391,20 @@ class _OptionChip extends StatelessWidget {
   final String label;
   final bool isActive;
   final VoidCallback onTap;
+  final Color? customColor; // 커스텀 색상 (태그용)
 
   const _OptionChip({
     required this.icon,
     required this.label,
     required this.isActive,
     required this.onTap,
+    this.customColor,
   });
 
   @override
   Widget build(BuildContext context) {
+    final activeColor = customColor ?? AppTheme.primaryGreen;
+
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(20),
@@ -244,11 +412,11 @@ class _OptionChip extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
         decoration: BoxDecoration(
           color: isActive
-              ? AppTheme.primaryGreen.withOpacity(0.1)
+              ? activeColor.withValues(alpha: 0.1)
               : Colors.grey[100],
           borderRadius: BorderRadius.circular(20),
           border: Border.all(
-            color: isActive ? AppTheme.primaryGreen : Colors.transparent,
+            color: isActive ? activeColor : Colors.transparent,
           ),
         ),
         child: Row(
@@ -257,16 +425,16 @@ class _OptionChip extends StatelessWidget {
               icon,
               size: 16,
               color: isActive
-                  ? AppTheme.primaryGreen
-                  : AppTheme.textInk.withOpacity(0.6),
+                  ? activeColor
+                  : AppTheme.textInk.withValues(alpha: 0.6),
             ),
             const SizedBox(width: 6),
             Text(
               label,
               style: TextStyle(
                 color: isActive
-                    ? AppTheme.primaryGreen
-                    : AppTheme.textInk.withOpacity(0.8),
+                    ? activeColor
+                    : AppTheme.textInk.withValues(alpha: 0.8),
                 fontWeight: isActive ? FontWeight.bold : FontWeight.normal,
                 fontSize: 14,
               ),

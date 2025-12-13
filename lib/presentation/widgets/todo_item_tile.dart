@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
-import '../../../domain/entities/todo.dart';
-import '../../../core/theme/app_theme.dart';
+import '../../../domain/entities/todo.dart'; // Todo Entity
+import '../../../domain/entities/tag.dart'; // Tag Entity
+import '../../../core/theme/app_theme.dart'; // AppTheme
 
 /// 할 일 목록 아이템 위젯 (Custom Tile)
 ///
@@ -11,6 +12,7 @@ import '../../../core/theme/app_theme.dart';
 /// - 메타 정보: 태그 점(Dot), 시간, 서브태스크 진행도 표시
 class TodoItemTile extends StatelessWidget {
   final Todo todo;
+  final List<Tag> tags; // 해당 할 일과 연관된 태그 목록
   final ValueChanged<bool?> onCompletedChanged; // 체크박스 토글 콜백
   final VoidCallback onTap; // 타일 탭 콜백
   final VoidCallback? onLongPress; // 타일 길게 누르기 콜백 (Snooze)
@@ -18,6 +20,7 @@ class TodoItemTile extends StatelessWidget {
   const TodoItemTile({
     super.key,
     required this.todo,
+    this.tags = const [], // 기본값 빈 리스트 (선택 항목으로 둠)
     required this.onCompletedChanged,
     required this.onTap,
     this.onLongPress,
@@ -29,7 +32,7 @@ class TodoItemTile extends StatelessWidget {
     final textStyle = todo.isCompleted
         ? Theme.of(context).textTheme.bodyLarge?.copyWith(
             decoration: TextDecoration.lineThrough,
-            color: AppTheme.textInk.withOpacity(0.5),
+            color: AppTheme.textInk.withValues(alpha: 0.5),
           )
         : Theme.of(
             context,
@@ -45,7 +48,7 @@ class TodoItemTile extends StatelessWidget {
         borderRadius: BorderRadius.circular(24),
         boxShadow: [
           BoxShadow(
-            color: AppTheme.textInk.withOpacity(0.08),
+            color: AppTheme.textInk.withValues(alpha: 0.08),
             offset: const Offset(0, 4),
             blurRadius: 16,
             spreadRadius: 0,
@@ -74,7 +77,7 @@ class TodoItemTile extends StatelessWidget {
                       activeColor: AppTheme.checkSuccess,
                       shape: const CircleBorder(),
                       side: BorderSide(
-                        color: AppTheme.textInk.withOpacity(0.2),
+                        color: AppTheme.textInk.withValues(alpha: 0.2),
                         width: 1.5,
                       ),
                     ),
@@ -107,7 +110,7 @@ class TodoItemTile extends StatelessWidget {
                           todo.memo!,
                           style: Theme.of(context).textTheme.bodySmall
                               ?.copyWith(
-                                color: AppTheme.textInk.withOpacity(0.5),
+                                color: AppTheme.textInk.withValues(alpha: 0.5),
                               ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
@@ -124,16 +127,37 @@ class TodoItemTile extends StatelessWidget {
                             Icon(
                               Icons.access_time_rounded,
                               size: 14,
-                              color: AppTheme.textInk.withOpacity(0.6),
+                              color: AppTheme.textInk.withValues(alpha: 0.6),
                             ),
                             const SizedBox(width: 4),
                             Text(
                               DateFormat('HH:mm').format(todo.dueDate!),
                               style: Theme.of(context).textTheme.bodySmall
                                   ?.copyWith(
-                                    color: AppTheme.textInk.withOpacity(0.6),
+                                    color: AppTheme.textInk.withValues(
+                                      alpha: 0.6,
+                                    ),
                                   ),
                             ),
+                            const SizedBox(width: 8),
+                          ],
+
+                          // 반복 일정 표시
+                          if (todo.recurrenceRule != null &&
+                              todo.recurrenceRule!.isNotEmpty) ...[
+                            Icon(
+                              Icons.repeat_rounded,
+                              size: 14,
+                              color: AppTheme.textInk.withValues(alpha: 0.6),
+                            ),
+                            const SizedBox(width: 4),
+                            // 반복 주기를 텍스트로 보여주면 좋겠지만, 일단 아이콘만 표시하거나 간단 텍스트
+                            // Text(
+                            //   '반복', // 공간이 좁으므로 아이콘만 있는게 깔끔할 수 있음
+                            //   style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                            //         color: AppTheme.textInk.withValues(alpha: 0.6),
+                            //       ),
+                            // ),
                             const SizedBox(width: 8),
                           ],
 
@@ -142,30 +166,41 @@ class TodoItemTile extends StatelessWidget {
                             Icon(
                               Icons.checklist_rounded,
                               size: 14,
-                              color: AppTheme.textInk.withOpacity(0.6),
+                              color: AppTheme.textInk.withValues(alpha: 0.6),
                             ),
                             const SizedBox(width: 4),
                             Text(
                               '${todo.subtasks.where((s) => s.isCompleted).length}/${todo.subtasks.length}',
                               style: Theme.of(context).textTheme.bodySmall
                                   ?.copyWith(
-                                    color: AppTheme.textInk.withOpacity(0.6),
+                                    color: AppTheme.textInk.withValues(
+                                      alpha: 0.6,
+                                    ),
                                   ),
                             ),
                             const SizedBox(width: 8),
                           ],
 
                           // 태그 점 (Tag Dots)
-                          if (todo.tagIds.isNotEmpty) ...[
-                            // 임시로 색상 하드코딩 (실제로는 Tag Repository에서 조회 필요하지만, UI 데모용)
-                            // TODO: Tag Entity 조회 로직 연동 필요
-                            Container(
-                              width: 8,
-                              height: 8,
-                              decoration: const BoxDecoration(
-                                color: AppTheme.primaryGreen, // 태그 색상 예시
-                                shape: BoxShape.circle,
-                              ),
+                          if (tags.isNotEmpty) ...[
+                            Row(
+                              children: tags.map((tag) {
+                                return Container(
+                                  margin: const EdgeInsets.only(right: 4),
+                                  width: 8,
+                                  height: 8,
+                                  decoration: BoxDecoration(
+                                    color: Color(
+                                      int.parse(
+                                            tag.colorHex.replaceFirst('#', ''),
+                                            radix: 16,
+                                          ) +
+                                          0xFF000000,
+                                    ), // Simple hex parsing
+                                    shape: BoxShape.circle,
+                                  ),
+                                );
+                              }).toList(),
                             ),
                           ],
                         ],
