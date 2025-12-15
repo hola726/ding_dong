@@ -5,9 +5,11 @@ import 'package:uuid/uuid.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../domain/entities/todo.dart';
 import '../../../domain/entities/tag.dart'; // Import Tag
+import '../../../domain/entities/location_trigger.dart'; // Import LocationTrigger
 import '../../blocs/todo/todo_bloc.dart';
 import '../../blocs/todo/todo_event.dart';
 import '../tags/tag_management_sheet.dart'; // Import Tag Sheet
+import '../location/location_picker_sheet.dart'; // Import LocationPickerSheet
 
 /// 할 일 추가/수정 시트 (Modal Bottom Sheet)
 ///
@@ -35,6 +37,7 @@ class _AddTodoSheetState extends State<AddTodoSheet> {
   // 여기서는 간단히 "마지막으로 선택한 태그"를 보여주는 식으로 구현.
 
   String? _recurrenceRule; // 반복 규칙 (RRULE)
+  LocationTrigger? _locationTrigger; // 위치 트리거 상태
 
   @override
   void initState() {
@@ -46,6 +49,7 @@ class _AddTodoSheetState extends State<AddTodoSheet> {
       _selectedDate = widget.todo!.dueDate;
       _selectedTagIds = List.from(widget.todo!.tagIds);
       _recurrenceRule = widget.todo!.recurrenceRule;
+      _locationTrigger = widget.todo!.location; // 위치 복원
       // Tag 정보는 ID만 있으므로, 이름을 보여주려면 TagRepository에서 조회 필요.
       // 하지만 여기서는 간단히 ID만 가지고 있다가,
       // 만약 수정 모드인데 태그가 있다면 "태그 N개" 등으로 표시하거나,
@@ -76,6 +80,7 @@ class _AddTodoSheetState extends State<AddTodoSheet> {
         dueDate: _selectedDate,
         tagIds: _selectedTagIds,
         recurrenceRule: _recurrenceRule,
+        location: _locationTrigger, // 위치 저장
         // isCompleted, createdAt 등은 유지됨
       );
       context.read<TodoBloc>().add(UpdateTodo(updatedTodo));
@@ -93,6 +98,7 @@ class _AddTodoSheetState extends State<AddTodoSheet> {
         tagIds: _selectedTagIds,
         subtasks: const [], // TODO: 서브태스크 입력 UI 추가
         recurrenceRule: _recurrenceRule,
+        location: _locationTrigger, // 위치 저장
       );
       context.read<TodoBloc>().add(AddTodo(newTodo));
     }
@@ -211,6 +217,22 @@ class _AddTodoSheetState extends State<AddTodoSheet> {
             if (!_selectedTagIds.contains(tag.id)) {
               _selectedTagIds.add(tag.id);
             }
+          });
+        },
+      ),
+    );
+  }
+
+  void _showLocationPicker() {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (context) => LocationPickerSheet(
+        initialTrigger: _locationTrigger,
+        onLocationSelected: (trigger) {
+          setState(() {
+            _locationTrigger = trigger;
           });
         },
       ),
@@ -351,11 +373,11 @@ class _AddTodoSheetState extends State<AddTodoSheet> {
                 // 위치 선택 버튼
                 _OptionChip(
                   icon: Icons.location_on_outlined,
-                  label: '위치',
-                  isActive: false,
-                  onTap: () {
-                    // TODO: 위치 선택
-                  },
+                  label: _locationTrigger == null
+                      ? '위치'
+                      : '${_locationTrigger!.address} ${_locationTrigger!.triggersOnEnter ? '도착' : '출발'}',
+                  isActive: _locationTrigger != null,
+                  onTap: _showLocationPicker,
                 ),
               ],
             ),

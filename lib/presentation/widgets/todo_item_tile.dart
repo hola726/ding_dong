@@ -181,6 +181,25 @@ class TodoItemTile extends StatelessWidget {
                             const SizedBox(width: 8),
                           ],
 
+                          // 위치 정보 표시
+                          if (todo.location != null) ...[
+                            Icon(
+                              Icons.location_on_rounded,
+                              size: 14,
+                              color: AppTheme.primaryGreen,
+                            ),
+                            const SizedBox(width: 4),
+                            Text(
+                              todo.location!.address ?? '위치',
+                              style: Theme.of(context).textTheme.bodySmall
+                                  ?.copyWith(
+                                    color: AppTheme.primaryGreen,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                            ),
+                            const SizedBox(width: 8),
+                          ],
+
                           // 태그 점 (Tag Dots)
                           if (tags.isNotEmpty) ...[
                             Row(
