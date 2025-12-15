@@ -1,4 +1,6 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
+import '../../../../core/services/notification_service.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/di/service_locator.dart';
 import '../../blocs/todo/todo_bloc.dart';
@@ -30,8 +32,58 @@ class HomePage extends StatelessWidget {
   }
 }
 
-class _HomeView extends StatelessWidget {
+class _HomeView extends StatefulWidget {
   const _HomeView();
+
+  @override
+  State<_HomeView> createState() => _HomeViewState();
+}
+
+class _HomeViewState extends State<_HomeView> {
+  StreamSubscription? _subscription;
+
+  @override
+  void initState() {
+    super.initState();
+    // 1. 알림 권한 요청
+    _requestPermissions();
+    // 2. 알림 탭 리스너 등록
+    _setupNotificationListener();
+  }
+
+  Future<void> _requestPermissions() async {
+    // 빌드 후 실행 보장
+    await Future.delayed(Duration.zero);
+    await NotificationService().requestPermissions();
+  }
+
+  void _setupNotificationListener() {
+    _subscription = NotificationService().onNotificationClick.listen((payload) {
+      if (payload != null && mounted) {
+        // payload는 todoId라고 가정
+        final state = context.read<TodoBloc>().state;
+        if (state is TodoLoaded) {
+          try {
+            final todo = state.todos.firstWhere((t) => t.id == payload);
+            showModalBottomSheet(
+              context: context,
+              isScrollControlled: true,
+              backgroundColor: Colors.transparent,
+              builder: (context) => AddTodoSheet(todo: todo),
+            );
+          } catch (e) {
+            debugPrint('Todo not found for notification: $payload');
+          }
+        }
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _subscription?.cancel();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {

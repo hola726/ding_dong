@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/data/latest_all.dart' as tz;
@@ -145,11 +146,20 @@ class NotificationService {
     await _flutterLocalNotificationsPlugin.cancel(id);
   }
 
+  final StreamController<String?> _onNotificationClick =
+      StreamController<String?>.broadcast();
+
+  Stream<String?> get onNotificationClick => _onNotificationClick.stream;
+
   /// 알림 탭 콜백 처리
   void _onNotificationTapped(NotificationResponse response) {
     if (response.payload != null) {
-      // TODO: payload(todo_id 등)를 이용해 해당 페이지로 이동
       debugPrint('Notification tapped payload: ${response.payload}');
+      _onNotificationClick.add(response.payload);
     }
+  }
+
+  void dispose() {
+    _onNotificationClick.close();
   }
 }
