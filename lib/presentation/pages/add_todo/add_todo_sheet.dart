@@ -291,13 +291,17 @@ class _AddTodoSheetState extends State<AddTodoSheet> {
           TextField(
             controller: _titleController,
             autofocus: !isEditMode, // 수정 모드일 때는 자동 포커스 끄기
-            style: Theme.of(
-              context,
-            ).textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.bold),
+            style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+              fontWeight: FontWeight.bold,
+              fontSize: 22, // 폰트 크기 약간 키움
+            ),
+            cursorColor: AppTheme.primaryGreen, // 커서 색상 변경
             decoration: InputDecoration(
               hintText: '무슨 일을 해야 하나요?',
               hintStyle: TextStyle(
-                color: AppTheme.textInk.withValues(alpha: 0.4),
+                color: AppTheme.textInk.withValues(alpha: 0.3), // 힌트 더 연하게
+                fontWeight: FontWeight.bold,
+                fontSize: 22,
               ),
               border: InputBorder.none,
               contentPadding: EdgeInsets.zero,
@@ -310,20 +314,21 @@ class _AddTodoSheetState extends State<AddTodoSheet> {
           TextField(
             controller: _memoController,
             style: Theme.of(context).textTheme.bodyMedium,
+            cursorColor: AppTheme.primaryGreen,
             maxLines: 3,
             minLines: 1,
             decoration: InputDecoration(
-              hintText: '메모 추가...',
+              hintText: '메모 추가...', // 힌트 텍스트 변경
               hintStyle: TextStyle(
-                fontSize: 14,
-                color: AppTheme.textInk.withValues(alpha: 0.1),
+                fontSize: 16,
+                color: AppTheme.textInk.withValues(alpha: 0.3),
               ),
               border: InputBorder.none,
               contentPadding: EdgeInsets.zero,
               icon: Icon(
                 Icons.notes_rounded,
-                size: 20,
-                color: AppTheme.textInk.withValues(alpha: 0.6),
+                size: 24, // 아이콘 크기 약간 키움
+                color: AppTheme.textInk.withValues(alpha: 0.4),
               ),
             ),
           ),

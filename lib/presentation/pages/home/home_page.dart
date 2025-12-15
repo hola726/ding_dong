@@ -57,23 +57,37 @@ class _HomeView extends StatelessWidget {
                             : <Tag>[];
 
                         if (state.todos.isEmpty) {
-                          return const Center(
+                          return Center(
                             child: Column(
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
-                                Icon(
-                                  Icons.spa_rounded,
-                                  size: 48,
-                                  color: AppTheme.primaryGreen,
+                                Container(
+                                  padding: const EdgeInsets.all(24),
+                                  decoration: BoxDecoration(
+                                    color: AppTheme.primaryGreen.withValues(
+                                      alpha: 0.1,
+                                    ),
+                                    shape: BoxShape.circle,
+                                  ),
+                                  child: Icon(
+                                    Icons.spa_rounded,
+                                    size: 48,
+                                    color: AppTheme.primaryGreen.withValues(
+                                      alpha: 0.8,
+                                    ),
+                                  ),
                                 ),
-                                SizedBox(height: 16),
+                                const SizedBox(height: 24),
                                 Text(
                                   '할 일이 없습니다.\n따뜻한 차 한 잔 어때요? 🍵',
                                   textAlign: TextAlign.center,
                                   style: TextStyle(
-                                    color: AppTheme.textInk,
-                                    height: 1.5,
+                                    color: AppTheme.textInk.withValues(
+                                      alpha: 0.6,
+                                    ),
+                                    height: 1.6,
                                     fontSize: 16,
+                                    fontFamily: 'GowunDodum',
                                   ),
                                 ),
                               ],
@@ -322,16 +336,20 @@ class _HomeHeader extends StatelessWidget {
             children: [
               Text(
                 greeting,
-                style: Theme.of(context).textTheme.displayMedium?.copyWith(
-                  fontSize: 24, // 조금 줄임
-                  height: 1.2,
+                style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                  // bodyLarge 기반으로 커스텀
+                  fontSize: 26,
+                  fontWeight: FontWeight.bold,
+                  height: 1.3,
+                  letterSpacing: -0.5, // 자간 좁혀서 단단하게
                 ),
               ),
-              const SizedBox(height: 4),
+              const SizedBox(height: 8), // 간격 늘림
               Text(
-                '오늘의 할 일을 확인해보세요',
+                '오늘, 어떤 하루를 보내고 계신가요?', // 멘트 변경
                 style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                  color: AppTheme.textInk.withValues(alpha: 0.6),
+                  color: AppTheme.textInk.withValues(alpha: 0.5),
+                  fontSize: 15,
                 ),
               ),
             ],

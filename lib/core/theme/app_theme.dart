@@ -97,10 +97,12 @@ class AppTheme {
           if (states.contains(WidgetState.selected)) {
             return checkSuccess;
           }
-          return null; // transparent (border only)
+          return Colors.transparent;
         }),
+        checkColor: const WidgetStatePropertyAll(Colors.white),
         shape: const CircleBorder(), // 원형 체크박스
-        side: const BorderSide(color: checkSuccess, width: 2),
+        side: const BorderSide(color: checkSuccess, width: 1.5), // 테두리 두께 조정
+        splashRadius: 20,
       ),
     );
   }

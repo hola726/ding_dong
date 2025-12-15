@@ -45,12 +45,12 @@ class TodoItemTile extends StatelessWidget {
       ), // Dismissible 안에서 사용할 때 margin 조정 권장
       decoration: BoxDecoration(
         color: AppTheme.cardSurface,
-        borderRadius: BorderRadius.circular(24),
+        borderRadius: BorderRadius.circular(20), // 조금 더 둥글게
         boxShadow: [
           BoxShadow(
-            color: AppTheme.textInk.withValues(alpha: 0.08),
-            offset: const Offset(0, 4),
-            blurRadius: 16,
+            color: AppTheme.textInk.withValues(alpha: 0.04), // 그림자 농도 연하게
+            offset: const Offset(0, 8), // 아래로 더 내려서 부드럽게
+            blurRadius: 24, // 블러 확 키움
             spreadRadius: 0,
           ),
         ],
@@ -60,7 +60,9 @@ class TodoItemTile extends StatelessWidget {
         child: InkWell(
           onTap: onTap,
           onLongPress: onLongPress,
-          borderRadius: BorderRadius.circular(24),
+          borderRadius: BorderRadius.circular(20),
+          highlightColor: AppTheme.primaryGreen.withValues(alpha: 0.05),
+          splashColor: AppTheme.primaryGreen.withValues(alpha: 0.1),
           child: Padding(
             padding: const EdgeInsets.all(20.0),
             child: Row(
@@ -70,16 +72,18 @@ class TodoItemTile extends StatelessWidget {
                 Padding(
                   padding: const EdgeInsets.only(top: 2),
                   child: Transform.scale(
-                    scale: 1.1,
+                    scale: 1.2, // 체크박스 크기 약간 키움
                     child: Checkbox(
                       value: todo.isCompleted,
                       onChanged: onCompletedChanged,
                       activeColor: AppTheme.checkSuccess,
+                      checkColor: Colors.white,
                       shape: const CircleBorder(),
                       side: BorderSide(
                         color: AppTheme.textInk.withValues(alpha: 0.2),
-                        width: 1.5,
+                        width: 1.2, // 테두리 얇게
                       ),
+                      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                     ),
                   ),
                 ),
