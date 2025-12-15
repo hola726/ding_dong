@@ -5,6 +5,7 @@ import 'package:uuid/uuid.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../domain/entities/todo.dart';
 import '../../../domain/entities/tag.dart'; // Import Tag
+import '../../../domain/entities/subtask.dart'; // Import Subtask
 import '../../../domain/entities/location_trigger.dart'; // Import LocationTrigger
 import '../../blocs/todo/todo_bloc.dart';
 import '../../blocs/todo/todo_event.dart';
@@ -27,17 +28,14 @@ class AddTodoSheet extends StatefulWidget {
 class _AddTodoSheetState extends State<AddTodoSheet> {
   final _titleController = TextEditingController();
   final _memoController = TextEditingController();
+  final _subtaskController = TextEditingController(); // 서브태스크 입력용
   DateTime? _selectedDate;
 
   List<String> _selectedTagIds = [];
-  Tag? _displayTag; // UI에 표시할 태그 (하나만 표시하거나 대표 태그) - 현재 로직상 1개만 선택 가정?
-  // TODO: 다중 태그 지원 시 List<Tag>로 변경 필요. 현재 UI는 칩 하나이므로 단일 태그처럼 동작.
-  // 하지만 DB는 List<String>. 일단 TagManagementSheet에서 하나만 선택하게 하거나,
-  // 여러개 선택 시 "Tag1 외 2개" 등으로 표시.
-  // 여기서는 간단히 "마지막으로 선택한 태그"를 보여주는 식으로 구현.
-
+  Tag? _displayTag;
   String? _recurrenceRule; // 반복 규칙 (RRULE)
   LocationTrigger? _locationTrigger; // 위치 트리거 상태
+  List<Subtask> _subtasks = []; // 서브태스크 목록
 
   @override
   void initState() {
@@ -49,13 +47,8 @@ class _AddTodoSheetState extends State<AddTodoSheet> {
       _selectedDate = widget.todo!.dueDate;
       _selectedTagIds = List.from(widget.todo!.tagIds);
       _recurrenceRule = widget.todo!.recurrenceRule;
-      _locationTrigger = widget.todo!.location; // 위치 복원
-      // Tag 정보는 ID만 있으므로, 이름을 보여주려면 TagRepository에서 조회 필요.
-      // 하지만 여기서는 간단히 ID만 가지고 있다가,
-      // 만약 수정 모드인데 태그가 있다면 "태그 N개" 등으로 표시하거나,
-      // 별도 조회가 없으므로 '태그'라고 그냥 둠 (TodoItemTile에서는 조회해서 보여줌).
-      // 개선: Todo 객체에 Tag 정보가 없으면 보여주기 어려움.
-      // 일단 수정 시에는 태그 이름 안뜨고 "태그"라고 뜨더라도 기능상 문제는 없음.
+      _locationTrigger = widget.todo!.location;
+      _subtasks = List.from(widget.todo!.subtasks); // 서브태스크 복원
     }
   }
 
@@ -63,6 +56,7 @@ class _AddTodoSheetState extends State<AddTodoSheet> {
   void dispose() {
     _titleController.dispose();
     _memoController.dispose();
+    _subtaskController.dispose();
     super.dispose();
   }
 
@@ -80,8 +74,8 @@ class _AddTodoSheetState extends State<AddTodoSheet> {
         dueDate: _selectedDate,
         tagIds: _selectedTagIds,
         recurrenceRule: _recurrenceRule,
-        location: _locationTrigger, // 위치 저장
-        // isCompleted, createdAt 등은 유지됨
+        location: _locationTrigger,
+        subtasks: _subtasks, // 서브태스크 저장
       );
       context.read<TodoBloc>().add(UpdateTodo(updatedTodo));
     } else {
@@ -96,15 +90,40 @@ class _AddTodoSheetState extends State<AddTodoSheet> {
         createdAt: DateTime.now(),
         dueDate: _selectedDate,
         tagIds: _selectedTagIds,
-        subtasks: const [], // TODO: 서브태스크 입력 UI 추가
+        subtasks: _subtasks, // 서브태스크 저장
         recurrenceRule: _recurrenceRule,
-        location: _locationTrigger, // 위치 저장
+        location: _locationTrigger,
       );
       context.read<TodoBloc>().add(AddTodo(newTodo));
     }
 
     // 시트 닫기
     Navigator.pop(context);
+  }
+
+  void _addSubtask() {
+    final text = _subtaskController.text.trim();
+    if (text.isEmpty) return;
+
+    setState(() {
+      _subtasks.add(
+        Subtask(id: const Uuid().v4(), title: text, isCompleted: false),
+      );
+      _subtaskController.clear();
+    });
+  }
+
+  void _removeSubtask(int index) {
+    setState(() {
+      _subtasks.removeAt(index);
+    });
+  }
+
+  void _toggleSubtask(int index) {
+    setState(() {
+      final item = _subtasks[index];
+      _subtasks[index] = item.copyWith(isCompleted: !item.isCompleted);
+    });
   }
 
   Future<void> _pickDate() async {
@@ -128,10 +147,7 @@ class _AddTodoSheetState extends State<AddTodoSheet> {
     );
 
     if (picked != null) {
-      // 시간 선택도 추가로 가능하지만 일단 날짜만
       setState(() {
-        // 시간은 현재 시간으로 설정하거나 마감일 설정을 위해 23:59 등으로 설정 가능
-        // 여기서는 날짜의 12:00 PM으로 설정
         _selectedDate = DateTime(picked.year, picked.month, picked.day, 12, 0);
       });
     }
@@ -257,7 +273,6 @@ class _AddTodoSheetState extends State<AddTodoSheet> {
 
   @override
   Widget build(BuildContext context) {
-    // 키보드가 올라왔을 때 패딩 처리
     final bottomPadding = MediaQuery.of(context).viewInsets.bottom;
     final isEditMode = widget.todo != null;
 
@@ -271,10 +286,10 @@ class _AddTodoSheetState extends State<AddTodoSheet> {
         ),
       ),
       child: Column(
-        mainAxisSize: MainAxisSize.min, // 내용물 크기만큼만 차지
+        mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // 상단 핸들 바 (Drag Handle)
+          // 상단 핸들 바
           Center(
             child: Container(
               width: 40,
@@ -290,27 +305,27 @@ class _AddTodoSheetState extends State<AddTodoSheet> {
           // 제목 입력
           TextField(
             controller: _titleController,
-            autofocus: !isEditMode, // 수정 모드일 때는 자동 포커스 끄기
+            autofocus: !isEditMode,
             style: Theme.of(context).textTheme.bodyLarge?.copyWith(
               fontWeight: FontWeight.bold,
-              fontSize: 22, // 폰트 크기 약간 키움
+              fontSize: 22,
             ),
-            cursorColor: AppTheme.primaryGreen, // 커서 색상 변경
+            cursorColor: AppTheme.primaryGreen,
             decoration: InputDecoration(
               hintText: '무슨 일을 해야 하나요?',
               hintStyle: TextStyle(
-                color: AppTheme.textInk.withValues(alpha: 0.3), // 힌트 더 연하게
+                color: AppTheme.textInk.withValues(alpha: 0.3),
                 fontWeight: FontWeight.bold,
                 fontSize: 22,
               ),
               border: InputBorder.none,
               contentPadding: EdgeInsets.zero,
             ),
-            onSubmitted: (_) => _submit(), // 엔터 누르면 저장
+            onSubmitted: (_) => _submit(),
           ),
           const SizedBox(height: 12),
 
-          // 메모 입력 (작은 폰트)
+          // 메모 입력
           TextField(
             controller: _memoController,
             style: Theme.of(context).textTheme.bodyMedium,
@@ -318,7 +333,7 @@ class _AddTodoSheetState extends State<AddTodoSheet> {
             maxLines: 3,
             minLines: 1,
             decoration: InputDecoration(
-              hintText: '메모 추가...', // 힌트 텍스트 변경
+              hintText: '메모 추가...',
               hintStyle: TextStyle(
                 fontSize: 16,
                 color: AppTheme.textInk.withValues(alpha: 0.3),
@@ -327,19 +342,90 @@ class _AddTodoSheetState extends State<AddTodoSheet> {
               contentPadding: EdgeInsets.zero,
               icon: Icon(
                 Icons.notes_rounded,
-                size: 24, // 아이콘 크기 약간 키움
+                size: 24,
                 color: AppTheme.textInk.withValues(alpha: 0.4),
               ),
             ),
           ),
+          const SizedBox(height: 16),
+
+          // 서브태스크 목록 및 추가
+          Column(
+            children: [
+              ..._subtasks.asMap().entries.map((entry) {
+                final index = entry.key;
+                final subtask = entry.value;
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: Row(
+                    children: [
+                      InkWell(
+                        onTap: () => _toggleSubtask(index),
+                        borderRadius: BorderRadius.circular(12),
+                        child: Icon(
+                          subtask.isCompleted
+                              ? Icons.check_circle_rounded
+                              : Icons.radio_button_unchecked_rounded,
+                          color: subtask.isCompleted
+                              ? AppTheme.checkSuccess
+                              : AppTheme.textInk.withValues(alpha: 0.3),
+                          size: 20,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          subtask.title,
+                          style: TextStyle(
+                            color: subtask.isCompleted
+                                ? AppTheme.textInk.withValues(alpha: 0.5)
+                                : AppTheme.textInk,
+                            decoration: subtask.isCompleted
+                                ? TextDecoration.lineThrough
+                                : null,
+                          ),
+                        ),
+                      ),
+                      IconButton(
+                        onPressed: () => _removeSubtask(index),
+                        icon: const Icon(Icons.close_rounded, size: 18),
+                        color: AppTheme.textInk.withValues(alpha: 0.4),
+                        padding: EdgeInsets.zero,
+                        constraints: const BoxConstraints(),
+                      ),
+                    ],
+                  ),
+                );
+              }),
+              TextField(
+                controller: _subtaskController,
+                cursorColor: AppTheme.primaryGreen,
+                decoration: InputDecoration(
+                  hintText: '+ 하위 항목 추가',
+                  hintStyle: TextStyle(
+                    fontSize: 14,
+                    color: AppTheme.textInk.withValues(alpha: 0.4),
+                  ),
+                  border: InputBorder.none,
+                  contentPadding: EdgeInsets.zero,
+                  icon: Icon(
+                    Icons.add_circle_outline_rounded,
+                    size: 20,
+                    color: AppTheme.primaryGreen.withValues(alpha: 0.6),
+                  ),
+                ),
+                style: const TextStyle(fontSize: 14),
+                onSubmitted: (_) => _addSubtask(),
+              ),
+            ],
+          ),
           const SizedBox(height: 24),
 
-          // 속성 설정 버튼들 (가로 스크롤 가능한 Row 또는 Wrap)
+          // 속성 설정 버튼들
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             child: Row(
               children: [
-                // 날짜 선택 버튼
                 _OptionChip(
                   icon: Icons.calendar_today_rounded,
                   label: _selectedDate == null
@@ -350,7 +436,6 @@ class _AddTodoSheetState extends State<AddTodoSheet> {
                 ),
                 const SizedBox(width: 8),
 
-                // 반복 선택 버튼
                 _OptionChip(
                   icon: Icons.repeat_rounded,
                   label: _getRecurrenceLabel(),
@@ -359,7 +444,6 @@ class _AddTodoSheetState extends State<AddTodoSheet> {
                 ),
                 const SizedBox(width: 8),
 
-                // 태그 선택 버튼
                 _OptionChip(
                   icon: Icons.tag_rounded,
                   label:
@@ -375,7 +459,6 @@ class _AddTodoSheetState extends State<AddTodoSheet> {
                 ),
                 const SizedBox(width: 8),
 
-                // 위치 선택 버튼
                 _OptionChip(
                   icon: Icons.location_on_outlined,
                   label: _locationTrigger == null
