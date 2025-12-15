@@ -1,5 +1,6 @@
 import 'package:equatable/equatable.dart';
 import '../../../domain/entities/todo.dart';
+import 'todo_event.dart'; // SortOption 사용을 위해
 
 /// Todo 상태 (BLoC -> UI)
 abstract class TodoState extends Equatable {
@@ -18,11 +19,17 @@ class TodoLoading extends TodoState {}
 /// 데이터 로드 완료 상태 (메인 상태)
 class TodoLoaded extends TodoState {
   final List<Todo> todos;
+  final String activeQuery;
+  final SortOption activeSort;
 
-  const TodoLoaded({this.todos = const []});
+  const TodoLoaded({
+    required this.todos,
+    this.activeQuery = '',
+    this.activeSort = SortOption.createdDesc,
+  });
 
   @override
-  List<Object?> get props => [todos];
+  List<Object?> get props => [todos, activeQuery, activeSort];
 }
 
 /// 에러 발생 상태 (SnackBar 표시 등)

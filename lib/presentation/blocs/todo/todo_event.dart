@@ -72,3 +72,15 @@ class SnoozeTodo extends TodoEvent {
   @override
   List<Object?> get props => [todo, duration];
 }
+
+enum SortOption { createdDesc, dueDateAsc, titleAsc }
+
+class UpdateFilter extends TodoEvent {
+  final String? searchQuery;
+  final SortOption? sortOption;
+
+  const UpdateFilter({this.searchQuery, this.sortOption});
+
+  @override
+  List<Object?> get props => [searchQuery, sortOption];
+}

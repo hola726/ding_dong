@@ -95,6 +95,9 @@ class _HomeViewState extends State<_HomeView> {
             // 1. Custom Header (Greeting & Date)
             const _HomeHeader(),
 
+            // 1.5 Filter Bar (Search & Sort)
+            const _FilterBar(),
+
             // 2. Todo List Area
             Expanded(
               child: BlocBuilder<TodoBloc, TodoState>(
@@ -424,6 +427,115 @@ class _HomeHeader extends StatelessWidget {
               Icons.calendar_today_rounded,
               size: 20,
               color: AppTheme.primaryGreen,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _FilterBar extends StatelessWidget {
+  const _FilterBar();
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(24, 0, 24, 16),
+      child: Row(
+        children: [
+          // Search Field
+          Expanded(
+            child: Container(
+              height: 48,
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(16),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.03),
+                    blurRadius: 10,
+                    offset: const Offset(0, 4),
+                  ),
+                ],
+              ),
+              child: TextField(
+                onChanged: (value) {
+                  context.read<TodoBloc>().add(
+                    UpdateFilter(searchQuery: value),
+                  );
+                },
+                decoration: InputDecoration(
+                  hintText: '할 일 검색...',
+                  hintStyle: TextStyle(
+                    color: AppTheme.textInk.withValues(alpha: 0.4),
+                    fontSize: 15,
+                  ),
+                  prefixIcon: Icon(
+                    Icons.search_rounded,
+                    color: AppTheme.textInk.withValues(alpha: 0.4),
+                  ),
+                  border: InputBorder.none,
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 12,
+                  ),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(width: 12),
+          // Sort Button
+          Container(
+            height: 48,
+            width: 48,
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(16),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.03),
+                  blurRadius: 10,
+                  offset: const Offset(0, 4),
+                ),
+              ],
+            ),
+            child: BlocBuilder<TodoBloc, TodoState>(
+              builder: (context, state) {
+                SortOption currentSort = SortOption.createdDesc;
+                if (state is TodoLoaded) {
+                  currentSort = state.activeSort;
+                }
+                return PopupMenuButton<SortOption>(
+                  icon: Icon(
+                    Icons.sort_rounded,
+                    color: AppTheme.primaryGreen.withValues(alpha: 0.8),
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  initialValue: currentSort,
+                  onSelected: (option) {
+                    context.read<TodoBloc>().add(
+                      UpdateFilter(sortOption: option),
+                    );
+                  },
+                  itemBuilder: (context) => [
+                    const PopupMenuItem(
+                      value: SortOption.createdDesc,
+                      child: Text('최신순'),
+                    ),
+                    const PopupMenuItem(
+                      value: SortOption.dueDateAsc,
+                      child: Text('마감일순'),
+                    ),
+                    const PopupMenuItem(
+                      value: SortOption.titleAsc,
+                      child: Text('이름순'),
+                    ),
+                  ],
+                );
+              },
             ),
           ),
         ],
