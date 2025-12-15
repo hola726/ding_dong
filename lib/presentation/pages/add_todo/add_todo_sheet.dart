@@ -62,7 +62,24 @@ class _AddTodoSheetState extends State<AddTodoSheet> {
 
   void _submit() {
     final title = _titleController.text.trim();
-    if (title.isEmpty) return;
+    if (title.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: const Text(
+            '제목을 입력해주세요 ✍️',
+            style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+          ),
+          behavior: SnackBarBehavior.floating,
+          backgroundColor: AppTheme.warningRose,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
+          margin: const EdgeInsets.all(16),
+          duration: const Duration(milliseconds: 1500),
+        ),
+      );
+      return;
+    }
 
     if (widget.todo != null) {
       // 수정 (Update)
