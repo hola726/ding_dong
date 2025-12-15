@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/data/latest_all.dart' as tz;
 import 'package:timezone/timezone.dart' as tz;
+import 'package:flutter_app_badger/flutter_app_badger.dart';
 
 /// 로컬 알림 관리 서비스
 ///
@@ -136,7 +137,6 @@ class NotificationService {
         ),
       ),
       androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
-      // uiLocalNotificationDateInterpretation 제거 (최신 버전에서 기본값 사용 or 파라미터 변경됨)
       matchDateTimeComponents: DateTimeComponents.time,
     );
   }
@@ -161,5 +161,16 @@ class NotificationService {
 
   void dispose() {
     _onNotificationClick.close();
+  }
+
+  Future<void> updateBadgeCount(int count) async {
+    final isSupported = await FlutterAppBadger.isAppBadgeSupported();
+    if (!isSupported) return;
+
+    if (count > 0) {
+      FlutterAppBadger.updateBadgeCount(count);
+    } else {
+      FlutterAppBadger.removeBadge();
+    }
   }
 }

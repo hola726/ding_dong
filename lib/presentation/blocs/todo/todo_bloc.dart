@@ -65,6 +65,15 @@ class TodoBloc extends Bloc<TodoEvent, TodoState> {
   /// 2. 스트림 업데이트 처리
   void _onTodosUpdated(TodosUpdated event, Emitter<TodoState> emit) {
     _allTodos = event.todos; // 캐시 업데이트
+
+    // 앱 뱃지 업데이트 (마감기한 지난 미완료 할 일 개수)
+    final overdueCount = _allTodos.where((t) {
+      if (t.isCompleted) return false;
+      if (t.dueDate == null) return false;
+      return t.dueDate!.isBefore(DateTime.now());
+    }).length;
+    _notificationService.updateBadgeCount(overdueCount);
+
     _applyFilterAndSort(emit);
   }
 

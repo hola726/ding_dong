@@ -10,6 +10,7 @@
         "cupertino_icons",
         "equatable",
         "flutter",
+        "flutter_app_badger",
         "flutter_bloc",
         "flutter_local_notifications",
         "get_it",
@@ -71,6 +72,13 @@
         "stream_channel",
         "test_api",
         "vector_math"
+      ]
+    },
+    {
+      "name": "flutter_app_badger",
+      "version": "1.5.0",
+      "dependencies": [
+        "flutter"
       ]
     },
     {
