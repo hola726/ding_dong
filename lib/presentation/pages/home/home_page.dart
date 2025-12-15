@@ -142,7 +142,6 @@ class _HomeViewState extends State<_HomeView> {
                                     ),
                                     height: 1.6,
                                     fontSize: 16,
-                                    fontFamily: 'GowunDodum',
                                   ),
                                 ),
                               ],

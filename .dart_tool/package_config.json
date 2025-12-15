@@ -206,6 +206,12 @@
       "languageVersion": "3.3"
     },
     {
+      "name": "google_fonts",
+      "rootUri": "file:///Users/jyp/.pub-cache/hosted/pub.dev/google_fonts-6.3.3",
+      "packageUri": "lib/",
+      "languageVersion": "3.9"
+    },
+    {
       "name": "hive",
       "rootUri": "file:///Users/jyp/.pub-cache/hosted/pub.dev/hive-2.2.3",
       "packageUri": "lib/",

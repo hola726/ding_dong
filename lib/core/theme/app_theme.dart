@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 /// 앱 전체 테마 정의 (Organic Healing Concept)
 class AppTheme {
@@ -15,32 +16,21 @@ class AppTheme {
   // ---------------------------------------------------------------------------
   // Text Styles (Typography)
   // ---------------------------------------------------------------------------
-  static const TextTheme _textTheme = TextTheme(
-    displayLarge: TextStyle(
+  static final TextTheme _textTheme = TextTheme(
+    displayLarge: GoogleFonts.gowunBatang(
       color: textInk,
-      fontFamily: 'KoPubBatang', // 추후 폰트 에셋 추가 필요
       fontWeight: FontWeight.bold,
       fontSize: 32,
     ),
-    displayMedium: TextStyle(
+    displayMedium: GoogleFonts.gowunBatang(
       color: textInk,
-      fontFamily: 'KoPubBatang',
       fontWeight: FontWeight.bold,
       fontSize: 24,
     ),
-    bodyLarge: TextStyle(
-      color: textInk,
-      fontFamily: 'GowunDodum', // 추후 폰트 에셋 추가 필요
-      fontSize: 18,
-    ),
-    bodyMedium: TextStyle(
-      color: textInk,
-      fontFamily: 'GowunDodum',
-      fontSize: 16,
-    ),
-    labelLarge: TextStyle(
+    bodyLarge: GoogleFonts.gowunDodum(color: textInk, fontSize: 18),
+    bodyMedium: GoogleFonts.gowunDodum(color: textInk, fontSize: 16),
+    labelLarge: GoogleFonts.gowunDodum(
       color: Colors.white,
-      fontFamily: 'GowunDodum',
       fontWeight: FontWeight.bold,
       fontSize: 16,
     ),
