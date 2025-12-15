@@ -39,6 +39,7 @@ Future<void> setupServiceLocator() async {
 
   // Notification Service
   sl.registerLazySingleton<NotificationService>(() => NotificationService());
+  await sl<NotificationService>().init();
 
   // ---------------------------------------------------------------------------
   // 3. Use Case (업무 로직)
