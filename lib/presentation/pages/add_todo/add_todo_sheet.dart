@@ -154,6 +154,14 @@ class _AddTodoSheetState extends State<AddTodoSheet> {
   }
 
   void _showRecurrencePicker() {
+    final date = _selectedDate ?? DateTime.now();
+
+    // 스마트 추천: 매월 N번째 요일
+    final nth = (date.day - 1) ~/ 7 + 1;
+    final weekdayStr = _getWeekdayString(date.weekday);
+    final smartMonthlyRule = 'FREQ=MONTHLY;BYDAY=$nth$weekdayStr';
+    final smartMonthlyLabel = '매월 $nth번째 ${_getWeekdayLabel(date.weekday)}';
+
     showModalBottomSheet(
       context: context,
       shape: const RoundedRectangleBorder(
@@ -164,6 +172,13 @@ class _AddTodoSheetState extends State<AddTodoSheet> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
+              const Padding(
+                padding: EdgeInsets.symmetric(vertical: 16),
+                child: Text(
+                  '반복 설정',
+                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
+                ),
+              ),
               ListTile(
                 title: const Text('반복 안함'),
                 onTap: () {
@@ -195,12 +210,24 @@ class _AddTodoSheetState extends State<AddTodoSheet> {
                     : null,
               ),
               ListTile(
-                title: const Text('매월'),
+                title: const Text('매월 (날짜 기준)'),
+                subtitle: Text('매월 ${date.day}일에 반복'),
                 onTap: () {
                   setState(() => _recurrenceRule = 'FREQ=MONTHLY;INTERVAL=1');
                   Navigator.pop(context);
                 },
                 trailing: _recurrenceRule == 'FREQ=MONTHLY;INTERVAL=1'
+                    ? const Icon(Icons.check, color: AppTheme.primaryGreen)
+                    : null,
+              ),
+              ListTile(
+                title: Text(smartMonthlyLabel), // 예: 매월 2번째 화요일
+                subtitle: const Text('요일 기준으로 반복'),
+                onTap: () {
+                  setState(() => _recurrenceRule = smartMonthlyRule);
+                  Navigator.pop(context);
+                },
+                trailing: _recurrenceRule == smartMonthlyRule
                     ? const Icon(Icons.check, color: AppTheme.primaryGreen)
                     : null,
               ),
@@ -219,6 +246,48 @@ class _AddTodoSheetState extends State<AddTodoSheet> {
         );
       },
     );
+  }
+
+  String _getWeekdayString(int weekday) {
+    switch (weekday) {
+      case DateTime.monday:
+        return 'MO';
+      case DateTime.tuesday:
+        return 'TU';
+      case DateTime.wednesday:
+        return 'WE';
+      case DateTime.thursday:
+        return 'TH';
+      case DateTime.friday:
+        return 'FR';
+      case DateTime.saturday:
+        return 'SA';
+      case DateTime.sunday:
+        return 'SU';
+      default:
+        return 'MO';
+    }
+  }
+
+  String _getWeekdayLabel(int weekday) {
+    switch (weekday) {
+      case DateTime.monday:
+        return '월요일';
+      case DateTime.tuesday:
+        return '화요일';
+      case DateTime.wednesday:
+        return '수요일';
+      case DateTime.thursday:
+        return '목요일';
+      case DateTime.friday:
+        return '금요일';
+      case DateTime.saturday:
+        return '토요일';
+      case DateTime.sunday:
+        return '일요일';
+      default:
+        return '월요일';
+    }
   }
 
   void _showTagManagementSheet() {
