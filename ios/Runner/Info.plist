@@ -47,5 +47,7 @@
 		<true/>
 		<key>UIStatusBarHidden</key>
 		<false/>
+		<key>NSLocalNotificationUsageDescription</key>
+		<string>할 일 알림을 받기 위해 권한이 필요합니다.</string>
 	</dict>
 </plist>

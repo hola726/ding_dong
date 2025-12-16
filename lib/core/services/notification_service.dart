@@ -4,6 +4,7 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/data/latest_all.dart' as tz;
 import 'package:timezone/timezone.dart' as tz;
 import 'package:flutter_app_badger/flutter_app_badger.dart';
+import 'package:flutter_timezone/flutter_timezone.dart' as ft;
 
 /// 로컬 알림 관리 서비스
 ///
@@ -20,9 +21,11 @@ class NotificationService {
 
   /// 알림 서비스 초기화
   Future<void> init() async {
-    // 1. Timezone 초기화 (스케줄링을 위해 필수)
+    // 1. Timezone 초기화
     tz.initializeTimeZones();
-    // TODO: 사용자의 로컬 타임존 설정 필요 (현재는 UTC/Default)
+    final String timeZoneName = (await ft.FlutterTimezone.getLocalTimezone())
+        .toString();
+    tz.setLocalLocation(tz.getLocation(timeZoneName));
 
     // 2. Android 초기화 설정
     const AndroidInitializationSettings initializationSettingsAndroid =
