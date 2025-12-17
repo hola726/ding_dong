@@ -14,6 +14,7 @@ import '../../../domain/entities/tag.dart'; // Import Tag Entity
 import '../../../../core/theme/app_theme.dart';
 import '../../widgets/todo_item_tile.dart';
 import '../add_todo/add_todo_sheet.dart';
+import '../tags/tag_management_sheet.dart';
 
 class HomePage extends StatelessWidget {
   const HomePage({super.key});
@@ -55,26 +56,40 @@ class _HomeViewState extends State<_HomeView> {
     // 빌드 후 실행 보장
     await Future.delayed(Duration.zero);
     await NotificationService().requestPermissions();
+    _checkColdStart();
+  }
+
+  Future<void> _checkColdStart() async {
+    final payload = await NotificationService().getAppLaunchPayload();
+    if (payload != null && mounted) {
+      debugPrint('Cold start with payload: $payload');
+      // 약간의 딜레이를 주어 BLoC이 로드된 후 실행
+      await Future.delayed(const Duration(milliseconds: 500));
+      _navigateToTodo(payload);
+    }
+  }
+
+  void _navigateToTodo(String todoId) {
+    final state = context.read<TodoBloc>().state;
+    if (state is TodoLoaded) {
+      try {
+        final todo = state.todos.firstWhere((t) => t.id == todoId);
+        showModalBottomSheet(
+          context: context,
+          isScrollControlled: true,
+          backgroundColor: Colors.transparent,
+          builder: (context) => AddTodoSheet(todo: todo),
+        );
+      } catch (e) {
+        debugPrint('Todo not found for notification: $todoId');
+      }
+    }
   }
 
   void _setupNotificationListener() {
     _subscription = NotificationService().onNotificationClick.listen((payload) {
       if (payload != null && mounted) {
-        // payload는 todoId라고 가정
-        final state = context.read<TodoBloc>().state;
-        if (state is TodoLoaded) {
-          try {
-            final todo = state.todos.firstWhere((t) => t.id == payload);
-            showModalBottomSheet(
-              context: context,
-              isScrollControlled: true,
-              backgroundColor: Colors.transparent,
-              builder: (context) => AddTodoSheet(todo: todo),
-            );
-          } catch (e) {
-            debugPrint('Todo not found for notification: $payload');
-          }
-        }
+        _navigateToTodo(payload);
       }
     });
   }
@@ -409,25 +424,38 @@ class _HomeHeader extends StatelessWidget {
             ],
           ),
           // 추후 프로필 이미지나 설정 버튼 등이 들어갈 수 있음
-          Container(
-            padding: const EdgeInsets.all(8),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              shape: BoxShape.circle,
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.05),
-                  blurRadius: 10,
-                  offset: const Offset(0, 4),
+            child: InkWell(
+              onTap: () {
+                 showModalBottomSheet(
+                  context: context,
+                  isScrollControlled: true,
+                  backgroundColor: Colors.transparent,
+                  builder: (context) => TagManagementSheet(
+                    onTagSelected: (_) {}, // 관리 모드이므로 선택 동작 없음
+                  ),
+                );
+              },
+              borderRadius: BorderRadius.circular(20),
+              child: Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  shape: BoxShape.circle,
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.05),
+                      blurRadius: 10,
+                      offset: const Offset(0, 4),
+                    ),
+                  ],
                 ),
-              ],
+                child: const Icon(
+                  Icons.settings_outlined,
+                  size: 20,
+                  color: AppTheme.textInk,
+                ),
+              ),
             ),
-            child: const Icon(
-              Icons.calendar_today_rounded,
-              size: 20,
-              color: AppTheme.primaryGreen,
-            ),
-          ),
         ],
       ),
     );

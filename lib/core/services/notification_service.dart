@@ -176,4 +176,16 @@ class NotificationService {
       FlutterAppBadger.removeBadge();
     }
   }
+
+  /// 앱이 종료된 상태에서 알림을 누르고 실행되었는지 확인
+  Future<String?> getAppLaunchPayload() async {
+    final NotificationAppLaunchDetails? notificationAppLaunchDetails =
+        await _flutterLocalNotificationsPlugin
+            .getNotificationAppLaunchDetails();
+
+    if (notificationAppLaunchDetails?.didNotificationLaunchApp ?? false) {
+      return notificationAppLaunchDetails?.notificationResponse?.payload;
+    }
+    return null;
+  }
 }
