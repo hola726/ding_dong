@@ -630,19 +630,17 @@ class _OptionChip extends StatelessWidget {
   final String label;
   final bool isActive;
   final VoidCallback onTap;
-  final Color? customColor; // 커스텀 색상 (태그용)
 
   const _OptionChip({
     required this.icon,
     required this.label,
     required this.isActive,
     required this.onTap,
-    this.customColor,
   });
 
   @override
   Widget build(BuildContext context) {
-    final activeColor = customColor ?? AppTheme.primaryGreen;
+    final activeColor = AppTheme.primaryGreen;
 
     return InkWell(
       onTap: onTap,
