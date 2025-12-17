@@ -9,6 +9,7 @@ import '../../domain/usecases/tag_usecases.dart';
 import '../../domain/usecases/complete_todo_usecase.dart';
 import '../../domain/usecases/todo_usecases.dart';
 import '../../presentation/blocs/todo/todo_bloc.dart';
+import '../../presentation/blocs/tag/tag_bloc.dart';
 import '../services/notification_service.dart';
 
 /// 전역 Service Locator 인스턴스
@@ -76,5 +77,9 @@ Future<void> setupServiceLocator() async {
       completeTodo: sl(), // 추가
       notificationService: sl(),
     ),
+  );
+
+  sl.registerFactory(
+    () => TagBloc(getTags: sl(), saveTag: sl(), deleteTag: sl()),
   );
 }

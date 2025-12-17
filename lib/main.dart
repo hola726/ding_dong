@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:intl/date_symbol_data_local.dart';
 import 'core/di/service_locator.dart';
 import 'core/services/hive_service.dart';
 import 'core/theme/app_theme.dart';
@@ -8,6 +10,7 @@ void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await HiveService.init();
   await setupServiceLocator();
+  await initializeDateFormatting('ko_KR', null);
   runApp(const DingDongApp());
 }
 
@@ -20,6 +23,13 @@ class DingDongApp extends StatelessWidget {
       title: 'DingDong',
       theme: AppTheme.lightTheme, // 오가닉 힐링 테마 적용
       debugShowCheckedModeBanner: false,
+      locale: const Locale('ko', 'KR'),
+      supportedLocales: const [Locale('ko', 'KR'), Locale('en', 'US')],
+      localizationsDelegates: const [
+        GlobalMaterialLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+      ],
       home: const HomePage(),
     );
   }
