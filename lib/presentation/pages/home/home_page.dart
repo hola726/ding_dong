@@ -74,11 +74,19 @@ class _HomeViewState extends State<_HomeView> {
     if (state is TodoLoaded) {
       try {
         final todo = state.todos.firstWhere((t) => t.id == todoId);
+        final todoBloc = context.read<TodoBloc>();
+        final tagBloc = context.read<TagBloc>();
         showModalBottomSheet(
           context: context,
           isScrollControlled: true,
           backgroundColor: Colors.transparent,
-          builder: (context) => AddTodoSheet(todo: todo),
+          builder: (context) => MultiBlocProvider(
+            providers: [
+              BlocProvider.value(value: todoBloc),
+              BlocProvider.value(value: tagBloc),
+            ],
+            child: AddTodoSheet(todo: todo),
+          ),
         );
       } catch (e) {
         debugPrint('Todo not found for notification: $todoId');
@@ -257,12 +265,19 @@ class _HomeViewState extends State<_HomeView> {
                                   );
                                 },
                                 onTap: () {
+                                  final todoBloc = context.read<TodoBloc>();
+                                  final tagBloc = context.read<TagBloc>();
                                   showModalBottomSheet(
                                     context: context,
                                     isScrollControlled: true,
                                     backgroundColor: Colors.transparent,
-                                    builder: (context) =>
-                                        AddTodoSheet(todo: todo),
+                                    builder: (context) => MultiBlocProvider(
+                                      providers: [
+                                        BlocProvider.value(value: todoBloc),
+                                        BlocProvider.value(value: tagBloc),
+                                      ],
+                                      child: AddTodoSheet(todo: todo),
+                                    ),
                                   );
                                 },
                                 onLongPress: () {
@@ -286,11 +301,19 @@ class _HomeViewState extends State<_HomeView> {
       ),
       floatingActionButton: FloatingActionButton(
         onPressed: () {
+          final todoBloc = context.read<TodoBloc>();
+          final tagBloc = context.read<TagBloc>();
           showModalBottomSheet(
             context: context,
             isScrollControlled: true,
             backgroundColor: Colors.transparent,
-            builder: (context) => const AddTodoSheet(),
+            builder: (context) => MultiBlocProvider(
+              providers: [
+                BlocProvider.value(value: todoBloc),
+                BlocProvider.value(value: tagBloc),
+              ],
+              child: const AddTodoSheet(),
+            ),
           );
         },
         child: const Icon(Icons.add),

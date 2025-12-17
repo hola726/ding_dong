@@ -9,6 +9,8 @@ import '../../../domain/entities/subtask.dart'; // Import Subtask
 import '../../../domain/entities/location_trigger.dart'; // Import LocationTrigger
 import '../../blocs/todo/todo_bloc.dart';
 import '../../blocs/todo/todo_event.dart';
+import '../../blocs/tag/tag_bloc.dart';
+import '../../blocs/tag/tag_state.dart';
 import '../tags/tag_management_sheet.dart'; // Import Tag Sheet
 import '../location/location_picker_sheet.dart'; // Import LocationPickerSheet
 
@@ -315,7 +317,6 @@ class _AddTodoSheetState extends State<AddTodoSheet> {
       builder: (context) => TagManagementSheet(
         onTagSelected: (tag) {
           setState(() {
-            _displayTag = tag;
             if (!_selectedTagIds.contains(tag.id)) {
               _selectedTagIds.add(tag.id);
             }
@@ -507,6 +508,55 @@ class _AddTodoSheetState extends State<AddTodoSheet> {
           ),
           const SizedBox(height: 24),
 
+          // 태그 칩 목록 (선택된 태그 표시)
+          BlocBuilder<TagBloc, TagState>(
+            builder: (context, state) {
+              if (state is! TagLoaded) return const SizedBox.shrink();
+
+              // Orphan ID 필터링 및 Tag 객체 매핑
+              final validTags = state.tags
+                  .where((tag) => _selectedTagIds.contains(tag.id))
+                  .toList();
+
+              if (validTags.isEmpty) return const SizedBox.shrink();
+
+              return Padding(
+                padding: const EdgeInsets.only(bottom: 16),
+                child: Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: validTags.map((tag) {
+                    return Chip(
+                      label: Text(
+                        tag.name,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 12,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      backgroundColor: _hexToColor(tag.colorHex),
+                      deleteIcon: const Icon(
+                        Icons.close_rounded,
+                        size: 16,
+                        color: Colors.white,
+                      ),
+                      onDeleted: () {
+                        setState(() {
+                          _selectedTagIds.remove(tag.id);
+                        });
+                      },
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(20),
+                        side: BorderSide.none,
+                      ),
+                    );
+                  }).toList(),
+                ),
+              );
+            },
+          ),
+
           // 속성 설정 버튼들
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
@@ -532,15 +582,8 @@ class _AddTodoSheetState extends State<AddTodoSheet> {
 
                 _OptionChip(
                   icon: Icons.tag_rounded,
-                  label:
-                      _displayTag?.name ??
-                      (_selectedTagIds.isNotEmpty
-                          ? '태그 (${_selectedTagIds.length})'
-                          : '태그'),
+                  label: '태그',
                   isActive: _selectedTagIds.isNotEmpty,
-                  customColor: _displayTag != null
-                      ? _hexToColor(_displayTag!.colorHex)
-                      : null,
                   onTap: _showTagManagementSheet,
                 ),
                 const SizedBox(width: 8),
