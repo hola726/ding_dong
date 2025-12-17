@@ -6,11 +6,22 @@ import 'core/services/hive_service.dart';
 import 'core/theme/app_theme.dart';
 import 'presentation/pages/home/home_page.dart';
 
+import 'package:flutter/services.dart';
+
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await HiveService.init();
   await setupServiceLocator();
   await initializeDateFormatting('ko_KR', null);
+
+  // Status Bar 스타일 (오가닉 테마에 맞게)
+  SystemChrome.setSystemUIOverlayStyle(
+    const SystemUiOverlayStyle(
+      statusBarColor: Colors.transparent,
+      statusBarIconBrightness: Brightness.dark, // 어두운 아이콘
+    ),
+  );
+
   runApp(const DingDongApp());
 }
 

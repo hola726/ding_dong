@@ -104,18 +104,22 @@ class TodoAdapter extends TypeAdapter<TodoHiveModel> {
 
   @override
   TodoHiveModel read(BinaryReader reader) {
+    // Helper function to read nullable DateTime from int milliseconds
+    DateTime? _readDate(dynamic value) {
+      if (value is int) {
+        return DateTime.fromMillisecondsSinceEpoch(value);
+      }
+      return null;
+    }
+
     return TodoHiveModel(
       id: reader.readString(),
       title: reader.readString(),
       memo: reader.read(), // Nullable String
       isCompleted: reader.readBool(),
       // DateTime은 int(milliseconds)로 저장되므로 변환 필요 (nullable 체크)
-      dueDate: reader.read() != null
-          ? DateTime.fromMillisecondsSinceEpoch(reader.read())
-          : null,
-      remindAt: reader.read() != null
-          ? DateTime.fromMillisecondsSinceEpoch(reader.read())
-          : null,
+      dueDate: _readDate(reader.read()),
+      remindAt: _readDate(reader.read()),
       // List 타입 캐스팅 주의
       subtasks: (reader.readList()).cast<SubtaskHiveModel>(),
       tagIds: (reader.readList()).cast<String>(),
