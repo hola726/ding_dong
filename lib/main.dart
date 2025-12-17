@@ -22,6 +22,7 @@ class DingDongApp extends StatelessWidget {
     return MaterialApp(
       title: 'DingDong',
       theme: AppTheme.lightTheme, // 오가닉 힐링 테마 적용
+      themeMode: ThemeMode.light, // 다크 모드 미지원 (일관된 오가닉 톤 유지)
       debugShowCheckedModeBanner: false,
       locale: const Locale('ko', 'KR'),
       supportedLocales: const [Locale('ko', 'KR'), Locale('en', 'US')],
