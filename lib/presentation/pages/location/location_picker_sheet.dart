@@ -1,4 +1,6 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
 import '../../../core/theme/app_theme.dart';
 import '../../../domain/entities/location_trigger.dart';
 
@@ -48,6 +50,11 @@ class _LocationPickerSheetState extends State<LocationPickerSheet> {
   LocationPreset? _selectedPreset;
   bool _triggersOnEnter = true; // true: 도착 시, false: 출발 시
 
+  final _searchController = TextEditingController();
+  List<SearchResult> _searchResults = [];
+  bool _isSearching = false;
+  SearchResult? _selectedSearchResult;
+
   @override
   void initState() {
     super.initState();
@@ -67,16 +74,61 @@ class _LocationPickerSheetState extends State<LocationPickerSheet> {
     }
   }
 
-  void _submit() {
-    if (_selectedPreset == null) return;
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
 
-    final trigger = LocationTrigger(
-      latitude: _selectedPreset!.latitude,
-      longitude: _selectedPreset!.longitude,
-      radius: 200, // 기본 반경 200m
-      triggersOnEnter: _triggersOnEnter,
-      address: _selectedPreset!.name, // 주소 대신 장소명 사용
-    );
+  Future<void> _searchPlaces(String query) async {
+    if (query.length < 2) {
+      setState(() => _searchResults = []);
+      return;
+    }
+
+    setState(() => _isSearching = true);
+
+    try {
+      final response = await http.get(
+        Uri.parse(
+          'https://nominatim.openstreetmap.org/search?q=${Uri.encodeComponent(query)}&format=json&limit=5&addressdetails=1',
+        ),
+        headers: {'User-Agent': 'DingDongApp'},
+      );
+
+      if (response.statusCode == 200) {
+        final List data = json.decode(response.body);
+        setState(() {
+          _searchResults = data
+              .map((json) => SearchResult.fromJson(json))
+              .toList();
+        });
+      }
+    } catch (e) {
+      debugPrint('Search error: $e');
+    } finally {
+      setState(() => _isSearching = false);
+    }
+  }
+
+  void _submit() {
+    if (_selectedPreset == null && _selectedSearchResult == null) return;
+
+    final trigger = _selectedSearchResult != null
+        ? LocationTrigger(
+            latitude: _selectedSearchResult!.latitude,
+            longitude: _selectedSearchResult!.longitude,
+            radius: 200,
+            triggersOnEnter: _triggersOnEnter,
+            address: _selectedSearchResult!.displayName,
+          )
+        : LocationTrigger(
+            latitude: _selectedPreset!.latitude,
+            longitude: _selectedPreset!.longitude,
+            radius: 200, // 기본 반경 200m
+            triggersOnEnter: _triggersOnEnter,
+            address: _selectedPreset!.name, // 주소 대신 장소명 사용
+          );
 
     widget.onLocationSelected(trigger);
     Navigator.pop(context); // 닫기
@@ -120,14 +172,79 @@ class _LocationPickerSheetState extends State<LocationPickerSheet> {
               color: AppTheme.textInk,
             ),
           ),
-          const SizedBox(height: 8),
-          Text(
-            '알림을 받을 장소와 조건을 선택하세요.',
-            style: TextStyle(
-              fontSize: 14,
-              color: AppTheme.textInk.withValues(alpha: 0.6),
+          const SizedBox(height: 24),
+
+          // 검색창 추가
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            decoration: BoxDecoration(
+              color: Colors.grey[100],
+              borderRadius: BorderRadius.circular(16),
+            ),
+            child: TextField(
+              controller: _searchController,
+              decoration: InputDecoration(
+                hintText: '장소 검색 (예: 강남역)',
+                hintStyle: TextStyle(
+                  color: AppTheme.textInk.withValues(alpha: 0.4),
+                ),
+                border: InputBorder.none,
+                icon: const Icon(Icons.search_rounded, size: 20),
+                suffixIcon: _isSearching
+                    ? const Padding(
+                        padding: EdgeInsets.all(12),
+                        child: SizedBox(
+                          width: 16,
+                          height: 16,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        ),
+                      )
+                    : null,
+              ),
+              onChanged: (val) => _searchPlaces(val),
             ),
           ),
+
+          if (_searchResults.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            Container(
+              constraints: const BoxConstraints(maxHeight: 200),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: Colors.grey[200]!),
+              ),
+              child: ListView.separated(
+                shrinkWrap: true,
+                padding: EdgeInsets.zero,
+                itemCount: _searchResults.length,
+                separatorBuilder: (context, index) => const Divider(height: 1),
+                itemBuilder: (context, index) {
+                  final result = _searchResults[index];
+                  final isSelected = _selectedSearchResult == result;
+                  return ListTile(
+                    dense: true,
+                    title: Text(
+                      result.displayName,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    trailing: isSelected
+                        ? const Icon(Icons.check, color: AppTheme.primaryGreen)
+                        : null,
+                    onTap: () {
+                      setState(() {
+                        _selectedSearchResult = result;
+                        _selectedPreset = null; // 프리셋 해제
+                        _searchResults = [];
+                        _searchController.text = result.displayName;
+                      });
+                    },
+                  );
+                },
+              ),
+            ),
+          ],
           const SizedBox(height: 24),
 
           // 1. 장소 선택 (프리셋)
@@ -149,6 +266,8 @@ class _LocationPickerSheetState extends State<LocationPickerSheet> {
                 onTap: () {
                   setState(() {
                     _selectedPreset = preset;
+                    _selectedSearchResult = null; // 검색 결과 해제
+                    _searchController.clear();
                   });
                 },
                 borderRadius: BorderRadius.circular(16),
@@ -235,7 +354,10 @@ class _LocationPickerSheetState extends State<LocationPickerSheet> {
 
           // 저장 버튼
           ElevatedButton(
-            onPressed: _selectedPreset == null ? null : _submit,
+            onPressed:
+                (_selectedPreset == null && _selectedSearchResult == null)
+                ? null
+                : _submit,
             style: ElevatedButton.styleFrom(
               backgroundColor: AppTheme.primaryGreen,
               foregroundColor: Colors.white,
@@ -326,4 +448,24 @@ class LocationPreset {
     required this.latitude,
     required this.longitude,
   });
+}
+
+class SearchResult {
+  final String displayName;
+  final double latitude;
+  final double longitude;
+
+  SearchResult({
+    required this.displayName,
+    required this.latitude,
+    required this.longitude,
+  });
+
+  factory SearchResult.fromJson(Map<String, dynamic> json) {
+    return SearchResult(
+      displayName: json['display_name'] ?? '알 수 없는 장소',
+      latitude: double.parse(json['lat']),
+      longitude: double.parse(json['lon']),
+    );
+  }
 }
