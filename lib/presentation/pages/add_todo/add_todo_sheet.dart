@@ -32,6 +32,7 @@ class _AddTodoSheetState extends State<AddTodoSheet> {
   final _memoController = TextEditingController();
   final _subtaskController = TextEditingController(); // 서브태스크 입력용
   DateTime? _selectedDate;
+  TimeOfDay? _selectedTime;
 
   List<String> _selectedTagIds = [];
   String? _recurrenceRule; // 반복 규칙 (RRULE)
@@ -46,6 +47,9 @@ class _AddTodoSheetState extends State<AddTodoSheet> {
       _titleController.text = widget.todo!.title;
       _memoController.text = widget.todo!.memo ?? '';
       _selectedDate = widget.todo!.dueDate;
+      if (widget.todo!.dueDate != null) {
+        _selectedTime = TimeOfDay.fromDateTime(widget.todo!.dueDate!);
+      }
       _selectedTagIds = List.from(widget.todo!.tagIds);
       _recurrenceRule = widget.todo!.recurrenceRule;
       _locationTrigger = widget.todo!.location;
@@ -82,6 +86,19 @@ class _AddTodoSheetState extends State<AddTodoSheet> {
       return;
     }
 
+    // 날짜와 시간 조합
+    DateTime? finalDueDate;
+    if (_selectedDate != null) {
+      final time = _selectedTime ?? const TimeOfDay(hour: 12, minute: 0);
+      finalDueDate = DateTime(
+        _selectedDate!.year,
+        _selectedDate!.month,
+        _selectedDate!.day,
+        time.hour,
+        time.minute,
+      );
+    }
+
     if (widget.todo != null) {
       // 수정 (Update)
       final updatedTodo = widget.todo!.copyWith(
@@ -89,7 +106,8 @@ class _AddTodoSheetState extends State<AddTodoSheet> {
         memo: _memoController.text.trim().isEmpty
             ? null
             : _memoController.text.trim(),
-        dueDate: _selectedDate,
+        dueDate: finalDueDate,
+        remindAt: finalDueDate, // 기본적으로 dueDate와 동일하게 설정 (미루기 전까지)
         tagIds: _selectedTagIds,
         recurrenceRule: _recurrenceRule,
         location: _locationTrigger,
@@ -106,7 +124,8 @@ class _AddTodoSheetState extends State<AddTodoSheet> {
             : _memoController.text.trim(),
         isCompleted: false,
         createdAt: DateTime.now(),
-        dueDate: _selectedDate,
+        dueDate: finalDueDate,
+        remindAt: finalDueDate,
         tagIds: _selectedTagIds,
         subtasks: _subtasks, // 서브태스크 저장
         recurrenceRule: _recurrenceRule,
@@ -166,7 +185,40 @@ class _AddTodoSheetState extends State<AddTodoSheet> {
 
     if (picked != null) {
       setState(() {
-        _selectedDate = DateTime(picked.year, picked.month, picked.day, 12, 0);
+        _selectedDate = picked;
+      });
+      // 날짜 선택 후 바로 시간 선택 유도 (처음 선택하는 경우)
+      if (_selectedTime == null) {
+        await _pickTime();
+      }
+    }
+  }
+
+  Future<void> _pickTime() async {
+    final now = TimeOfDay.now();
+    final picked = await showTimePicker(
+      context: context,
+      initialTime: _selectedTime ?? now,
+      builder: (context, child) {
+        return Theme(
+          data: AppTheme.lightTheme.copyWith(
+            colorScheme: AppTheme.lightTheme.colorScheme.copyWith(
+              primary: AppTheme.primaryGreen,
+              onPrimary: Colors.white,
+            ),
+          ),
+          child: child!,
+        );
+      },
+    );
+
+    if (picked != null) {
+      setState(() {
+        _selectedTime = picked;
+        // 시간이 선택되었는데 날짜가 없다면 오늘로 설정
+        if (_selectedDate == null) {
+          _selectedDate = DateTime.now();
+        }
       });
     }
   }
@@ -568,6 +620,16 @@ class _AddTodoSheetState extends State<AddTodoSheet> {
                       : DateFormat('M월 d일').format(_selectedDate!),
                   isActive: _selectedDate != null,
                   onTap: _pickDate,
+                ),
+                const SizedBox(width: 8),
+
+                _OptionChip(
+                  icon: Icons.access_time_rounded,
+                  label: _selectedTime == null
+                      ? '시간'
+                      : _selectedTime!.format(context),
+                  isActive: _selectedTime != null,
+                  onTap: _pickTime,
                 ),
                 const SizedBox(width: 8),
 
