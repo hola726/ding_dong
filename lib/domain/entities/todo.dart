@@ -76,7 +76,7 @@ class Todo extends Equatable {
     List<Subtask>? subtasks,
     List<String>? tagIds,
     LocationTrigger? location,
-    String? recurrenceRule,
+    Object? recurrenceRule = _undefined, // null을 명시적으로 넘기기 위해 Object? 사용
     DateTime? createdAt,
   }) {
     return Todo(
@@ -89,10 +89,14 @@ class Todo extends Equatable {
       subtasks: subtasks ?? this.subtasks,
       tagIds: tagIds ?? this.tagIds,
       location: location ?? this.location,
-      recurrenceRule: recurrenceRule ?? this.recurrenceRule,
+      recurrenceRule: recurrenceRule == _undefined
+          ? this.recurrenceRule
+          : recurrenceRule as String?,
       createdAt: createdAt ?? this.createdAt,
     );
   }
+
+  static const _undefined = Object();
 
   @override
   List<Object?> get props => [
