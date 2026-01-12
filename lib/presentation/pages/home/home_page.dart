@@ -119,9 +119,26 @@ class _HomeViewState extends State<_HomeView> with WidgetsBindingObserver {
       payload,
     ) {
       if (payload != null && mounted) {
-        _navigateToTodo(payload);
+        if (payload.startsWith('reshow:')) {
+          final todoId = payload.replaceFirst('reshow:', '');
+          _handleReshowNotification(todoId);
+        } else {
+          _navigateToTodo(payload);
+        }
       }
     });
+  }
+
+  void _handleReshowNotification(String todoId) async {
+    final state = context.read<TodoBloc>().state;
+    if (state is TodoLoaded) {
+      try {
+        final todo = state.todos.firstWhere((t) => t.id == todoId);
+        context.read<TodoBloc>().add(ReshowNotification(todo));
+      } catch (e) {
+        debugPrint('Failed to reshow notification: Todo not found ($todoId)');
+      }
+    }
   }
 
   @override
@@ -280,8 +297,15 @@ class _HomeViewState extends State<_HomeView> with WidgetsBindingObserver {
                               child: TodoItemTile(
                                 todo: todo,
                                 tags: todoTags,
-                                onCompletedChanged: (value) {
+                                onCompletedChanged: (value) async {
                                   if (value == null) return;
+                                  // 시각적 피드백(취소선 등)을 위해 약간의 지연을 줌
+                                  if (value == true) {
+                                    await Future.delayed(
+                                      const Duration(milliseconds: 500),
+                                    );
+                                  }
+                                  if (!mounted) return;
                                   final updatedTodo = todo.copyWith(
                                     isCompleted: value,
                                   );

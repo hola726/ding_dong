@@ -19,6 +19,7 @@ class CompleteTodoUseCase {
 
     // 1. 현재 할 일 완료 처리 (isCompleted = true)
     final completedTodo = todo.copyWith(isCompleted: true);
+    // SaveTodoUseCase 내부에서 알림 취소 로직이 포함되어 있으므로 알림도 함께 관리됨
     await _saveTodoUseCase(completedTodo);
 
     // 2. 반복 일정인지 확인
