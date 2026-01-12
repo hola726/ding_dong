@@ -53,6 +53,7 @@ dependencies:
   rrule: ^0.2.17
   rxdart: ^0.28.0
   bloc_concurrency: ^0.3.0
+  http: ^1.6.0
 
 dev_dependencies:
   flutter_test:
