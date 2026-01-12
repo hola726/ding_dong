@@ -143,6 +143,9 @@ class _HomeViewState extends State<_HomeView> with WidgetsBindingObserver {
             // 1.5 Filter Bar (Search & Sort)
             const _FilterBar(),
 
+            // 1.6 Tag Filter Bar (Horizontally scrollable tags)
+            const _TagFilterBar(),
+
             // 2. Todo List Area
             Expanded(
               child: BlocBuilder<TodoBloc, TodoState>(
@@ -613,5 +616,88 @@ class _FilterBar extends StatelessWidget {
         ],
       ),
     );
+  }
+}
+
+class _TagFilterBar extends StatelessWidget {
+  const _TagFilterBar();
+
+  @override
+  Widget build(BuildContext context) {
+    return BlocBuilder<TagBloc, TagState>(
+      builder: (context, tagState) {
+        if (tagState is! TagLoaded || tagState.tags.isEmpty) {
+          return const SizedBox.shrink();
+        }
+
+        return BlocBuilder<TodoBloc, TodoState>(
+          builder: (context, todoState) {
+            final activeTagIds = (todoState is TodoLoaded)
+                ? todoState.activeTagIds
+                : <String>[];
+
+            return Container(
+              height: 44,
+              margin: const EdgeInsets.only(bottom: 16),
+              child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.symmetric(horizontal: 24),
+                itemCount: tagState.tags.length,
+                separatorBuilder: (context, index) => const SizedBox(width: 8),
+                itemBuilder: (context, index) {
+                  final tag = tagState.tags[index];
+                  final isSelected = activeTagIds.contains(tag.id);
+
+                  return FilterChip(
+                    label: Text(
+                      tag.name,
+                      style: TextStyle(
+                        color: isSelected ? Colors.white : AppTheme.textInk,
+                        fontSize: 13,
+                        fontWeight: isSelected
+                            ? FontWeight.bold
+                            : FontWeight.normal,
+                      ),
+                    ),
+                    selected: isSelected,
+                    onSelected: (selected) {
+                      final newIds = List<String>.from(activeTagIds);
+                      if (selected) {
+                        newIds.add(tag.id);
+                      } else {
+                        newIds.remove(tag.id);
+                      }
+                      context.read<TodoBloc>().add(
+                        UpdateFilter(filterTagIds: newIds),
+                      );
+                    },
+                    backgroundColor: Colors.white,
+                    selectedColor: _hexToColor(tag.colorHex),
+                    checkmarkColor: Colors.white,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(20),
+                      side: BorderSide(
+                        color: isSelected
+                            ? Colors.transparent
+                            : Colors.grey[200]!,
+                      ),
+                    ),
+                    elevation: 0,
+                    pressElevation: 0,
+                  );
+                },
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+
+  Color _hexToColor(String hex) {
+    final buffer = StringBuffer();
+    if (hex.length == 6 || hex.length == 7) buffer.write('ff');
+    buffer.write(hex.replaceFirst('#', ''));
+    return Color(int.parse(buffer.toString(), radix: 16));
   }
 }

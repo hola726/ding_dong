@@ -28,6 +28,7 @@ class TodoBloc extends Bloc<TodoEvent, TodoState> {
   List<Todo> _allTodos = [];
   String _currentQuery = '';
   SortOption _currentSort = SortOption.createdDesc;
+  List<String> _currentTagIds = [];
 
   TodoBloc({
     required GetTodoStreamUseCase getTodoStream,
@@ -97,6 +98,7 @@ class TodoBloc extends Bloc<TodoEvent, TodoState> {
   void _onUpdateFilter(UpdateFilter event, Emitter<TodoState> emit) {
     if (event.searchQuery != null) _currentQuery = event.searchQuery!;
     if (event.sortOption != null) _currentSort = event.sortOption!;
+    if (event.filterTagIds != null) _currentTagIds = event.filterTagIds!;
     _applyFilterAndSort(emit);
   }
 
@@ -113,7 +115,14 @@ class TodoBloc extends Bloc<TodoEvent, TodoState> {
       }).toList();
     }
 
-    // 2. 정렬
+    // 2. 태그 필터링
+    if (_currentTagIds.isNotEmpty) {
+      filtered = filtered.where((todo) {
+        return todo.tagIds.any((id) => _currentTagIds.contains(id));
+      }).toList();
+    }
+
+    // 3. 정렬
     filtered.sort((a, b) {
       switch (_currentSort) {
         case SortOption.createdDesc:
@@ -134,6 +143,7 @@ class TodoBloc extends Bloc<TodoEvent, TodoState> {
         todos: filtered,
         activeQuery: _currentQuery,
         activeSort: _currentSort,
+        activeTagIds: _currentTagIds,
       ),
     );
   }

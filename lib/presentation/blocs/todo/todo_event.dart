@@ -80,9 +80,10 @@ enum SortOption { createdDesc, dueDateAsc, titleAsc }
 class UpdateFilter extends TodoEvent {
   final String? searchQuery;
   final SortOption? sortOption;
+  final List<String>? filterTagIds;
 
-  const UpdateFilter({this.searchQuery, this.sortOption});
+  const UpdateFilter({this.searchQuery, this.sortOption, this.filterTagIds});
 
   @override
-  List<Object?> get props => [searchQuery, sortOption];
+  List<Object?> get props => [searchQuery, sortOption, filterTagIds];
 }

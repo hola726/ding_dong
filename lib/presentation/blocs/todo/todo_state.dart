@@ -21,15 +21,17 @@ class TodoLoaded extends TodoState {
   final List<Todo> todos;
   final String activeQuery;
   final SortOption activeSort;
+  final List<String> activeTagIds;
 
   const TodoLoaded({
     required this.todos,
     this.activeQuery = '',
     this.activeSort = SortOption.createdDesc,
+    this.activeTagIds = const [],
   });
 
   @override
-  List<Object?> get props => [todos, activeQuery, activeSort];
+  List<Object?> get props => [todos, activeQuery, activeSort, activeTagIds];
 }
 
 /// 에러 발생 상태 (SnackBar 표시 등)
