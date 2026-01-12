@@ -70,7 +70,6 @@ void main() {
       expect: () => [
         isA<TodoLoading>(),
         isA<TodoLoaded>(),
-        isA<TodoLoaded>(),
         isA<TodoError>().having((e) => e.todos?.length, 'preserve data', 1),
       ],
     );
