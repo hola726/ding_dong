@@ -122,6 +122,9 @@ class _HomeViewState extends State<_HomeView> with WidgetsBindingObserver {
         if (payload.startsWith('reshow:')) {
           final todoId = payload.replaceFirst('reshow:', '');
           _handleReshowNotification(todoId);
+        } else if (payload.startsWith('snooze_5min:')) {
+          final todoId = payload.replaceFirst('snooze_5min:', '');
+          _handleSnoozeNotification(todoId);
         } else {
           _navigateToTodo(payload);
         }
@@ -137,6 +140,30 @@ class _HomeViewState extends State<_HomeView> with WidgetsBindingObserver {
         context.read<TodoBloc>().add(ReshowNotification(todo));
       } catch (e) {
         debugPrint('Failed to reshow notification: Todo not found ($todoId)');
+      }
+    }
+  }
+
+  void _handleSnoozeNotification(String todoId) async {
+    final state = context.read<TodoBloc>().state;
+    if (state is TodoLoaded) {
+      try {
+        final todo = state.todos.firstWhere((t) => t.id == todoId);
+        context.read<TodoBloc>().add(
+          SnoozeTodo(todo, const Duration(minutes: 5)),
+        );
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text("'${todo.title}' 알림을 5분 뒤로 미뤘습니다 💤"),
+            behavior: SnackBarBehavior.floating,
+            duration: const Duration(seconds: 2),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(10),
+            ),
+          ),
+        );
+      } catch (e) {
+        debugPrint('Failed to snooze notification: Todo not found ($todoId)');
       }
     }
   }
@@ -300,9 +327,10 @@ class _HomeViewState extends State<_HomeView> with WidgetsBindingObserver {
                                 onCompletedChanged: (value) async {
                                   if (value == null) return;
                                   // 시각적 피드백(취소선 등)을 위해 약간의 지연을 줌
+                                  // 시각적 피드백(취소선 등)을 위해 약간의 지연을 줌
                                   if (value == true) {
                                     await Future.delayed(
-                                      const Duration(milliseconds: 500),
+                                      const Duration(milliseconds: 150),
                                     );
                                   }
                                   if (!mounted) return;

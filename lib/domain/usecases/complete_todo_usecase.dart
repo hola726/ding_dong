@@ -36,6 +36,18 @@ class CompleteTodoUseCase {
         );
 
         if (nextDate != null) {
+          // 마감기한과 알림 시간 사이의 상대적 간격 계산 (예: 10분 전 알림 등)
+          DateTime? nextRemindAt;
+          if (todo.remindAt != null && todo.dueDate != null) {
+            final offset = todo.remindAt!.difference(todo.dueDate!);
+            nextRemindAt = nextDate.add(offset);
+          } else if (todo.remindAt != null) {
+            // 마감일은 없지만 알림 시간만 있는 경우, 다음 날짜 기준 동일 시간 등으로 처리 가능하나
+            // 여기서는 단순 offset 유지 (이미 nextDate가 rrule에 의해 계산됨)
+            final offset = todo.remindAt!.difference(baseDate);
+            nextRemindAt = nextDate.add(offset);
+          }
+
           // 3. 다음 할 일 생성
           final nextTodo = Todo(
             id: const Uuid().v4(), // 새로운 ID 생성
@@ -43,12 +55,7 @@ class CompleteTodoUseCase {
             memo: todo.memo, // 메모 복사 (선택)
             isCompleted: false, // 미완료 상태
             dueDate: nextDate,
-            remindAt:
-                null, // 알림 시간은 리셋? 아니면 dueDate 기준으로 다시 설정되어야 함. (SaveTodoUseCase가 처리하게 둠)
-            // remindAt은 보통 dueDate와 연동되거나 별도 오프셋이 있음.
-            // 여기서는 null로 두면 SaveTodoUseCase가 dueDate 기준으로 스케줄링 시도할 것임(로직 확인 필요).
-            // SaveTodoUseCase 로직: scheduleTime = todo.remindAt ?? todo.dueDate;
-            // 따라서 dueDate만 있어도 알림이 감. OK.
+            remindAt: nextRemindAt,
             subtasks: todo.subtasks
                 .map(
                   (s) => s.copyWith(

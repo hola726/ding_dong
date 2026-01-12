@@ -4,6 +4,7 @@ import '../../data/models/todo_hive_model.dart';
 import '../../data/models/tag_hive_model.dart';
 import '../../data/models/subtask_hive_model.dart';
 import '../../data/models/location_trigger_hive_model.dart';
+import '../../data/models/location_preset_hive_model.dart';
 
 /// Hive 데이터베이스 초기화 및 관리 서비스
 ///
@@ -23,11 +24,15 @@ class HiveService {
     Hive.registerAdapter(TagAdapter());
     Hive.registerAdapter(SubtaskAdapter());
     Hive.registerAdapter(LocationTriggerAdapter());
+    Hive.registerAdapter(LocationPresetHiveModelAdapter());
 
     // 2. Box 오픈 (비동기)
     // 앱 전역에서 사용할 Box들을 미리 열어둡니다.
     await Hive.openBox<TodoHiveModel>(HiveConstants.todoBoxName);
     await Hive.openBox<TagHiveModel>(HiveConstants.tagBoxName);
+    await Hive.openBox<LocationPresetHiveModel>(
+      HiveConstants.locationPresetBoxName,
+    );
   }
 
   /// Todo 데이터가 저장된 Box 접근자

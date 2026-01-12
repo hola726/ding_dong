@@ -1,4 +1,5 @@
 import '../../core/services/notification_service.dart';
+import '../../core/utils/notification_id_helper.dart';
 import '../entities/todo.dart';
 import '../repositories/todo_repository.dart';
 
@@ -38,8 +39,7 @@ class SaveTodoUseCase {
     await _repository.saveTodo(todo);
 
     // 2. 알림 갱신 로직
-    // Todo의 ID(UUID)를 Int로 변환 (Notification ID용)
-    final notificationId = todo.id.hashCode;
+    final notificationId = NotificationIdHelper.getBaseId(todo.id);
 
     // dueDate와 remindAt 등을 고려하여 알림 스케줄링
     // 기획서상 remindAt(snooze)이 있으면 그것을 우선, 아니면 dueDate 사용
@@ -72,8 +72,16 @@ class DeleteTodoUseCase {
     // 1. DB 삭제
     await _repository.deleteTodo(id);
 
-    // 2. 알림 취소
-    await _notificationService.cancelNotification(id.hashCode);
+    // 2. 알림 취소 (모든 종류의 알림 취소)
+    await _notificationService.cancelNotification(
+      NotificationIdHelper.getBaseId(id),
+    );
+    await _notificationService.cancelNotification(
+      NotificationIdHelper.getReshowId(id),
+    );
+    await _notificationService.cancelNotification(
+      NotificationIdHelper.getSnoozeId(id),
+    );
   }
 }
 

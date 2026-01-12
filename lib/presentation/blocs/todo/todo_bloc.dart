@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:rxdart/rxdart.dart';
 import 'package:bloc_concurrency/bloc_concurrency.dart';
+import '../../../core/utils/notification_id_helper.dart';
 import '../../../core/services/notification_service.dart';
 import '../../../domain/entities/todo.dart';
 import '../../../domain/usecases/complete_todo_usecase.dart';
@@ -168,6 +169,22 @@ class TodoBloc extends Bloc<TodoEvent, TodoState> {
   }
 
   Future<void> _onUpdateTodo(UpdateTodo event, Emitter<TodoState> emit) async {
+    // 즉각적인 UI 반응을 위해 상태 선반영
+    final currentState = state;
+    if (currentState is TodoLoaded) {
+      final updatedTodos = currentState.todos
+          .map((t) => t.id == event.todo.id ? event.todo : t)
+          .toList();
+      emit(
+        TodoLoaded(
+          todos: updatedTodos,
+          activeQuery: currentState.activeQuery,
+          activeSort: currentState.activeSort,
+          activeTagIds: currentState.activeTagIds,
+        ),
+      );
+    }
+
     try {
       if (event.todo.isCompleted &&
           (event.todo.recurrenceRule?.isNotEmpty ?? false)) {
@@ -193,6 +210,16 @@ class TodoBloc extends Bloc<TodoEvent, TodoState> {
   Future<void> _onDeleteTodo(DeleteTodo event, Emitter<TodoState> emit) async {
     try {
       await _deleteTodo(event.id);
+      // 2. 알림 취소 (모든 종류의 알림 취소)
+      await _notificationService.cancelNotification(
+        NotificationIdHelper.getBaseId(event.id),
+      );
+      await _notificationService.cancelNotification(
+        NotificationIdHelper.getReshowId(event.id),
+      );
+      await _notificationService.cancelNotification(
+        NotificationIdHelper.getSnoozeId(event.id),
+      );
     } catch (e) {
       emit(TodoError("Failed to delete todo: ${e.toString()}"));
     }
@@ -203,8 +230,10 @@ class TodoBloc extends Bloc<TodoEvent, TodoState> {
     Emitter<TodoState> emit,
   ) async {
     try {
+      // NotificationIdHelper를 사용하여 다시 알림 ID를 생성
+      final reshowId = NotificationIdHelper.getReshowId(event.todo.id);
       await _notificationService.showNotification(
-        id: event.todo.id.hashCode,
+        id: reshowId,
         title: '🔔 다시 알림',
         body: event.todo.title,
         payload: event.todo.id,
