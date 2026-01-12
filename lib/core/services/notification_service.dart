@@ -44,12 +44,18 @@ class NotificationService {
     const AndroidInitializationSettings initializationSettingsAndroid =
         AndroidInitializationSettings('@mipmap/ic_launcher');
 
-    // 3. iOS 초기화 설정
+    // 3. iOS 초기화 설정 (v19.x 기준 속성 사용)
     final DarwinInitializationSettings initializationSettingsDarwin =
         DarwinInitializationSettings(
-          requestSoundPermission: false,
-          requestBadgePermission: false,
-          requestAlertPermission: false,
+          requestSoundPermission: true,
+          requestBadgePermission: true,
+          requestAlertPermission: true,
+          // 포그라운드 알림 노출 옵션
+          defaultPresentAlert: true,
+          defaultPresentBadge: true,
+          defaultPresentSound: true,
+          defaultPresentBanner: true,
+          defaultPresentList: true,
           notificationCategories: [
             DarwinNotificationCategory(
               'todo_category',
@@ -57,6 +63,11 @@ class NotificationService {
                 DarwinNotificationAction.plain(
                   'reshow_action',
                   '다시 알림 (즉시)',
+                  options: {DarwinNotificationActionOption.foreground},
+                ),
+                DarwinNotificationAction.plain(
+                  'snooze_5min_action',
+                  '5분 뒤 알림',
                   options: {DarwinNotificationActionOption.foreground},
                 ),
               ],
@@ -75,6 +86,27 @@ class NotificationService {
       initializationSettings,
       onDidReceiveNotificationResponse: _onNotificationTapped,
     );
+
+    // 5. Android 채널 생성 (포그라운드 알림 중요도 설정)
+    final androidImplementation = _flutterLocalNotificationsPlugin
+        .resolvePlatformSpecificImplementation<
+          AndroidFlutterLocalNotificationsPlugin
+        >();
+    if (androidImplementation != null) {
+      await androidImplementation.createNotificationChannel(
+        const AndroidNotificationChannel(
+          'ding_dong_channel_id',
+          'DingDong Notifications',
+          description: 'DingDong Reminder Notifications',
+          importance: Importance.max,
+          playSound: true,
+          enableVibration: true,
+          showBadge: true,
+        ),
+      );
+    }
+
+    debugPrint('NotificationService: Initialized successfully');
   }
 
   /// 알림 권한 요청 (Android 13+ / iOS)
@@ -133,6 +165,8 @@ class NotificationService {
         presentAlert: true,
         presentBadge: true,
         presentSound: true,
+        presentBanner: true,
+        presentList: true,
       ),
     );
 
@@ -175,10 +209,11 @@ class NotificationService {
             presentAlert: true,
             presentBadge: true,
             presentSound: true,
+            presentBanner: true,
+            presentList: true,
           ),
         ),
         androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
-        matchDateTimeComponents: DateTimeComponents.time,
       );
     } catch (e) {
       // Android 14+에서 SCHEDULE_EXACT_ALARM 권한이 없는 경우 예외 발생 가능
@@ -199,16 +234,16 @@ class NotificationService {
               priority: Priority.high,
             ),
             iOS: DarwinNotificationDetails(
-              // iOS 설정 추가
               categoryIdentifier: 'todo_category',
               presentAlert: true,
               presentBadge: true,
               presentSound: true,
+              presentBanner: true,
+              presentList: true,
             ),
           ),
           androidScheduleMode:
               AndroidScheduleMode.inexactAllowWhileIdle, // non-exact fallback
-          matchDateTimeComponents: DateTimeComponents.time,
         );
       } catch (e2) {
         debugPrint('Failed to schedule even inexact notification: $e2');
@@ -233,6 +268,12 @@ class NotificationService {
       debugPrint('Reshow action clicked for payload: ${response.payload}');
       if (response.payload != null) {
         _onNotificationClick.add('reshow:${response.payload}');
+      }
+    } else if (response.actionId == 'snooze_5min_action') {
+      // 5분 뒤 알림 액션 클릭
+      debugPrint('Snooze 5min action clicked for payload: ${response.payload}');
+      if (response.payload != null) {
+        _onNotificationClick.add('snooze_5min:${response.payload}');
       }
     } else if (response.payload != null) {
       debugPrint('Notification tapped payload: ${response.payload}');
