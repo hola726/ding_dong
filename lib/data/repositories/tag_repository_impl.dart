@@ -11,9 +11,12 @@ class TagRepositoryImpl implements TagRepository {
 
   @override
   Stream<List<Tag>> getTags() async* {
-    final hiveModels = await _localDataSource.getTags();
-    final entities = hiveModels.map((model) => model.toEntity()).toList();
-    yield entities;
+    final initialModels = await _localDataSource.getTags();
+    yield initialModels.map((m) => m.toEntity()).toList();
+
+    yield* _localDataSource.watchTags().map((models) {
+      return models.map((m) => m.toEntity()).toList();
+    });
   }
 
   @override

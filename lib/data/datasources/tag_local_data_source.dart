@@ -9,15 +9,23 @@ class TagLocalDataSource {
     return box.values.toList();
   }
 
+  // ---------------------------------------------------------------------------
+
   /// 태그 저장 (생성 및 수정)
   Future<void> saveTag(TagHiveModel tagModel) async {
     final box = HiveService.tagBox;
     await box.put(tagModel.id, tagModel);
   }
 
-  /// 태그 삭제
+  /// 태그 목록 삭제
   Future<void> deleteTag(String id) async {
     final box = HiveService.tagBox;
     await box.delete(id);
+  }
+
+  /// 태그 목록 변경 감시
+  Stream<List<TagHiveModel>> watchTags() {
+    final box = HiveService.tagBox;
+    return box.watch().map((_) => box.values.toList());
   }
 }

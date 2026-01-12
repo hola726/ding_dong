@@ -15,19 +15,14 @@ class TodoRepositoryImpl implements TodoRepository {
 
   @override
   Stream<List<Todo>> getTodos() async* {
-    // Hive의 watch() 기능을 활용하거나, 단순 호출 후 Stream으로 변환할 수 있습니다.
-    // 여기서는 단순 호출 방식을 사용하며, 추후 Hive의 watch 기능을 붙여 리액티브하게 만들 수 있습니다.
-    // 일단은 1회성 데이터를 Stream으로 내보냅니다.
-    // (실제 앱에서는 RxDart나 Hive의 watch()를 써서 실시간 업데이트를 반영해야 함)
+    // 1. 초기 데이터 즉시 방출
+    final initialModels = await _localDataSource.getTodos();
+    yield initialModels.map((m) => m.toEntity()).toList();
 
-    // 1. 데이터소스에서 HiveModel 리스트 조회
-    final hiveModels = await _localDataSource.getTodos();
-
-    // 2. HiveModel -> Entity 변환
-    final entities = hiveModels.map((model) => model.toEntity()).toList();
-
-    // 3. 스트림으로 방출
-    yield entities;
+    // 2. 이후 변경사항 관찰하여 방출 (yield*)
+    yield* _localDataSource.watchTodos().map((models) {
+      return models.map((m) => m.toEntity()).toList();
+    });
   }
 
   @override
