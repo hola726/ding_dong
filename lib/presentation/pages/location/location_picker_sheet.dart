@@ -1,6 +1,8 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
+import 'package:flutter_map/flutter_map.dart';
+import 'package:latlong2/latlong.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../domain/entities/location_trigger.dart';
 
@@ -55,11 +57,18 @@ class _LocationPickerSheetState extends State<LocationPickerSheet> {
   bool _isSearching = false;
   SearchResult? _selectedSearchResult;
 
+  late final MapController _mapController;
+  LatLng _center = const LatLng(37.5665, 126.9780); // 기본값: 서울시청
+
   @override
   void initState() {
     super.initState();
+    _mapController = MapController();
     if (widget.initialTrigger != null) {
-      // 기존 설정이 있다면 복원 시도
+      _center = LatLng(
+        widget.initialTrigger!.latitude,
+        widget.initialTrigger!.longitude,
+      );
       _triggersOnEnter = widget.initialTrigger!.triggersOnEnter;
       // 좌표로 프리셋 찾기 (단순 비교)
       try {
@@ -112,23 +121,34 @@ class _LocationPickerSheetState extends State<LocationPickerSheet> {
   }
 
   void _submit() {
-    if (_selectedPreset == null && _selectedSearchResult == null) return;
+    // 프리셋, 검색 결과, 혹은 지도의 현재 중앙점 사용
+    final LatLng finalLocation;
+    String finalAddress;
 
-    final trigger = _selectedSearchResult != null
-        ? LocationTrigger(
-            latitude: _selectedSearchResult!.latitude,
-            longitude: _selectedSearchResult!.longitude,
-            radius: 200,
-            triggersOnEnter: _triggersOnEnter,
-            address: _selectedSearchResult!.displayName,
-          )
-        : LocationTrigger(
-            latitude: _selectedPreset!.latitude,
-            longitude: _selectedPreset!.longitude,
-            radius: 200, // 기본 반경 200m
-            triggersOnEnter: _triggersOnEnter,
-            address: _selectedPreset!.name, // 주소 대신 장소명 사용
-          );
+    if (_selectedSearchResult != null) {
+      finalLocation = LatLng(
+        _selectedSearchResult!.latitude,
+        _selectedSearchResult!.longitude,
+      );
+      finalAddress = _selectedSearchResult!.displayName;
+    } else if (_selectedPreset != null) {
+      finalLocation = LatLng(
+        _selectedPreset!.latitude,
+        _selectedPreset!.longitude,
+      );
+      finalAddress = _selectedPreset!.name;
+    } else {
+      finalLocation = _center;
+      finalAddress = '선택한 위치'; // 주소를 역지오코딩 할 수도 있지만 일단 이렇게 처리
+    }
+
+    final trigger = LocationTrigger(
+      latitude: finalLocation.latitude,
+      longitude: finalLocation.longitude,
+      radius: 200,
+      triggersOnEnter: _triggersOnEnter,
+      address: finalAddress,
+    );
 
     widget.onLocationSelected(trigger);
     Navigator.pop(context); // 닫기
@@ -141,7 +161,10 @@ class _LocationPickerSheetState extends State<LocationPickerSheet> {
         24,
         24,
         24,
-        MediaQuery.of(context).viewInsets.bottom + 24,
+        MediaQuery.of(context).viewInsets.bottom + 40,
+      ),
+      constraints: BoxConstraints(
+        maxHeight: MediaQuery.of(context).size.height * 0.9,
       ),
       decoration: const BoxDecoration(
         color: AppTheme.background,
@@ -238,6 +261,12 @@ class _LocationPickerSheetState extends State<LocationPickerSheet> {
                         _selectedPreset = null; // 프리셋 해제
                         _searchResults = [];
                         _searchController.text = result.displayName;
+                        // 지도 이동
+                        _mapController.move(
+                          LatLng(result.latitude, result.longitude),
+                          15,
+                        );
+                        _center = LatLng(result.latitude, result.longitude);
                       });
                     },
                   );
@@ -245,6 +274,104 @@ class _LocationPickerSheetState extends State<LocationPickerSheet> {
               ),
             ),
           ],
+          // This closing bracket was misplaced, it should be after the search results list.
+          // Corrected structure below.
+          // ], // This was an extra closing bracket for the if (_searchResults.isNotEmpty) block.
+          // ), // This was an extra closing bracket for the Container.
+          // ], // This was an extra closing bracket for the Column.
+          const SizedBox(height: 24),
+
+          // 지도 영역
+          const Text(
+            '지도에서 선택',
+            style: TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.bold,
+              color: AppTheme.textInk,
+            ),
+          ),
+          const SizedBox(height: 12),
+          Container(
+            height: 240,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: Colors.grey[200]!),
+            ),
+            clipBehavior: Clip.antiAlias,
+            child: Stack(
+              children: [
+                FlutterMap(
+                  mapController: _mapController,
+                  options: MapOptions(
+                    initialCenter: _center,
+                    initialZoom: 15,
+                    onPositionChanged: (position, hasGesture) {
+                      if (hasGesture) {
+                        setState(() {
+                          _center = position.center;
+                          // 지도 이동 시 선택된 프리셋/검색결과 해제
+                          if (_selectedPreset != null ||
+                              _selectedSearchResult != null) {
+                            _selectedPreset = null;
+                            _selectedSearchResult = null;
+                            _searchController.clear(); // 검색창도 비움
+                          }
+                        });
+                      }
+                    },
+                    onMapReady: () {},
+                  ),
+                  children: [
+                    TileLayer(
+                      urlTemplate:
+                          'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                      userAgentPackageName: 'com.dingdong.app',
+                    ),
+                  ],
+                ),
+                // 중앙 핀 아이콘
+                const IgnorePointer(
+                  child: Center(
+                    child: Padding(
+                      padding: EdgeInsets.only(
+                        bottom: 32,
+                      ), // Corrected to EdgeInsets.only
+                      child: Icon(
+                        Icons.location_on_rounded,
+                        color: AppTheme.primaryGreen,
+                        size: 40,
+                      ),
+                    ),
+                  ),
+                ),
+                // 현재 위치로 이동 버튼 (임시로 강남역 이동으로 대체 - 지오로케이터 연동 전)
+                Positioned(
+                  right: 12,
+                  bottom: 12,
+                  child: FloatingActionButton.small(
+                    heroTag: 'myLocation',
+                    onPressed: () {
+                      // 실제로는 Geolocator를 사용하여 현재 위치를 가져와야 함
+                      // 여기서는 예시로 강남역으로 이동
+                      final myPos = const LatLng(37.4979, 127.0276);
+                      _mapController.move(myPos, 15);
+                      setState(() {
+                        _center = myPos;
+                        _selectedPreset = null;
+                        _selectedSearchResult = null;
+                        _searchController.clear(); // 검색창도 비움
+                      });
+                    },
+                    backgroundColor: Colors.white,
+                    child: const Icon(
+                      Icons.my_location_rounded,
+                      color: AppTheme.textInk,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
           const SizedBox(height: 24),
 
           // 1. 장소 선택 (프리셋)
@@ -268,6 +395,12 @@ class _LocationPickerSheetState extends State<LocationPickerSheet> {
                     _selectedPreset = preset;
                     _selectedSearchResult = null; // 검색 결과 해제
                     _searchController.clear();
+                    // 지도 이동
+                    _mapController.move(
+                      LatLng(preset.latitude, preset.longitude),
+                      15,
+                    );
+                    _center = LatLng(preset.latitude, preset.longitude);
                   });
                 },
                 borderRadius: BorderRadius.circular(16),
@@ -354,10 +487,7 @@ class _LocationPickerSheetState extends State<LocationPickerSheet> {
 
           // 저장 버튼
           ElevatedButton(
-            onPressed:
-                (_selectedPreset == null && _selectedSearchResult == null)
-                ? null
-                : _submit,
+            onPressed: _submit, // 항상 활성화 (중앙 점 사용 가능하므로)
             style: ElevatedButton.styleFrom(
               backgroundColor: AppTheme.primaryGreen,
               foregroundColor: Colors.white,
