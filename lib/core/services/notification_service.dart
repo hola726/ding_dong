@@ -45,15 +45,27 @@ class NotificationService {
         AndroidInitializationSettings('@mipmap/ic_launcher');
 
     // 3. iOS 초기화 설정
-    const DarwinInitializationSettings initializationSettingsDarwin =
+    final DarwinInitializationSettings initializationSettingsDarwin =
         DarwinInitializationSettings(
-          requestSoundPermission: false, // 초기화 시 권한 요청 안함 (별도 요청)
+          requestSoundPermission: false,
           requestBadgePermission: false,
           requestAlertPermission: false,
+          notificationCategories: [
+            DarwinNotificationCategory(
+              'todo_category',
+              actions: [
+                DarwinNotificationAction.plain(
+                  'reshow_action',
+                  '다시 알림 (즉시)',
+                  options: {DarwinNotificationActionOption.foreground},
+                ),
+              ],
+            ),
+          ],
         );
 
     // 4. 통합 초기화 설정
-    const InitializationSettings initializationSettings =
+    final InitializationSettings initializationSettings =
         InitializationSettings(
           android: initializationSettingsAndroid,
           iOS: initializationSettingsDarwin,
@@ -116,6 +128,12 @@ class NotificationService {
 
     const NotificationDetails platformChannelSpecifics = NotificationDetails(
       android: androidPlatformChannelSpecifics,
+      iOS: DarwinNotificationDetails(
+        categoryIdentifier: 'todo_category',
+        presentAlert: true,
+        presentBadge: true,
+        presentSound: true,
+      ),
     );
 
     await _flutterLocalNotificationsPlugin.show(
@@ -152,6 +170,12 @@ class NotificationService {
             importance: Importance.max,
             priority: Priority.high,
           ),
+          iOS: DarwinNotificationDetails(
+            categoryIdentifier: 'todo_category',
+            presentAlert: true,
+            presentBadge: true,
+            presentSound: true,
+          ),
         ),
         androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
         matchDateTimeComponents: DateTimeComponents.time,
@@ -173,6 +197,13 @@ class NotificationService {
               channelDescription: 'DingDong Reminder Notifications',
               importance: Importance.max,
               priority: Priority.high,
+            ),
+            iOS: DarwinNotificationDetails(
+              // iOS 설정 추가
+              categoryIdentifier: 'todo_category',
+              presentAlert: true,
+              presentBadge: true,
+              presentSound: true,
             ),
           ),
           androidScheduleMode:
@@ -197,7 +228,13 @@ class NotificationService {
 
   /// 알림 탭 콜백 처리
   void _onNotificationTapped(NotificationResponse response) {
-    if (response.payload != null) {
+    if (response.actionId == 'reshow_action') {
+      // 다시 알림 액션 클릭 시 payload 재발송
+      debugPrint('Reshow action clicked for payload: ${response.payload}');
+      if (response.payload != null) {
+        _onNotificationClick.add('reshow:${response.payload}');
+      }
+    } else if (response.payload != null) {
       debugPrint('Notification tapped payload: ${response.payload}');
       _onNotificationClick.add(response.payload);
     }
