@@ -10,9 +10,22 @@ import 'package:flutter/services.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await HiveService.init();
-  await setupServiceLocator();
-  await initializeDateFormatting('ko_KR', null);
+  debugPrint('DingDong: Initialization started...');
+
+  try {
+    await Future.wait([
+      HiveService.init().then((_) => debugPrint('DingDong: Hive initialized')),
+      setupServiceLocator().then(
+        (_) => debugPrint('DingDong: Service Locator initialized'),
+      ),
+      initializeDateFormatting(
+        'ko_KR',
+        null,
+      ).then((_) => debugPrint('DingDong: Date formatting initialized')),
+    ]);
+  } catch (e) {
+    debugPrint('DingDong: Initialization error: $e');
+  }
 
   // Status Bar 스타일 (오가닉 테마에 맞게)
   SystemChrome.setSystemUIOverlayStyle(
@@ -22,6 +35,7 @@ void main() async {
     ),
   );
 
+  debugPrint('DingDong: Launching app...');
   runApp(const DingDongApp());
 }
 

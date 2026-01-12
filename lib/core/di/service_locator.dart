@@ -63,7 +63,7 @@ Future<void> setupServiceLocator() async {
   // Tag UseCases
   sl.registerLazySingleton(() => GetTagStreamUseCase(sl()));
   sl.registerLazySingleton(() => SaveTagUseCase(sl()));
-  sl.registerLazySingleton(() => DeleteTagUseCase(sl()));
+  sl.registerLazySingleton(() => DeleteTagUseCase(sl(), sl()));
 
   // ---------------------------------------------------------------------------
   // 4. BLoC / Cubit (Presentation Layer)

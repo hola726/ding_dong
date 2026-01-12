@@ -23,9 +23,22 @@ class NotificationService {
   Future<void> init() async {
     // 1. Timezone 초기화
     tz.initializeTimeZones();
-    final String timeZoneName = (await ft.FlutterTimezone.getLocalTimezone())
-        .toString();
-    tz.setLocalLocation(tz.getLocation(timeZoneName));
+    try {
+      // 2초 타임아웃 설정 (실기기 hang 방지)
+      final String timeZoneName = await ft.FlutterTimezone.getLocalTimezone()
+          .then((v) => v.toString())
+          .timeout(
+            const Duration(seconds: 2),
+            onTimeout: () => 'UTC', // 타임아웃 시 UTC 폴백
+          );
+      tz.setLocalLocation(tz.getLocation(timeZoneName));
+      debugPrint('NotificationService: Timezone loaded: $timeZoneName');
+    } catch (e) {
+      debugPrint(
+        'NotificationService: Timezone detection failed, fallback to UTC: $e',
+      );
+      tz.setLocalLocation(tz.getLocation('UTC'));
+    }
 
     // 2. Android 초기화 설정
     const AndroidInitializationSettings initializationSettingsAndroid =
@@ -125,23 +138,51 @@ class NotificationService {
     // 과거 시간이면 스케줄링 하지 않음 (또는 즉시 발송)
     if (scheduledDate.isBefore(DateTime.now())) return;
 
-    await _flutterLocalNotificationsPlugin.zonedSchedule(
-      id,
-      title,
-      body,
-      tz.TZDateTime.from(scheduledDate, tz.local),
-      const NotificationDetails(
-        android: AndroidNotificationDetails(
-          'ding_dong_channel_id',
-          'DingDong Notifications',
-          channelDescription: 'DingDong Reminder Notifications',
-          importance: Importance.max,
-          priority: Priority.high,
+    try {
+      await _flutterLocalNotificationsPlugin.zonedSchedule(
+        id,
+        title,
+        body,
+        tz.TZDateTime.from(scheduledDate, tz.local),
+        const NotificationDetails(
+          android: AndroidNotificationDetails(
+            'ding_dong_channel_id',
+            'DingDong Notifications',
+            channelDescription: 'DingDong Reminder Notifications',
+            importance: Importance.max,
+            priority: Priority.high,
+          ),
         ),
-      ),
-      androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
-      matchDateTimeComponents: DateTimeComponents.time,
-    );
+        androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
+        matchDateTimeComponents: DateTimeComponents.time,
+      );
+    } catch (e) {
+      // Android 14+에서 SCHEDULE_EXACT_ALARM 권한이 없는 경우 예외 발생 가능
+      debugPrint('Failed to schedule exact notification: $e');
+      // 권한 문제일 경우 inexact 알람으로 재시도하거나 로그만 남김
+      try {
+        await _flutterLocalNotificationsPlugin.zonedSchedule(
+          id,
+          title,
+          body,
+          tz.TZDateTime.from(scheduledDate, tz.local),
+          const NotificationDetails(
+            android: AndroidNotificationDetails(
+              'ding_dong_channel_id',
+              'DingDong Notifications',
+              channelDescription: 'DingDong Reminder Notifications',
+              importance: Importance.max,
+              priority: Priority.high,
+            ),
+          ),
+          androidScheduleMode:
+              AndroidScheduleMode.inexactAllowWhileIdle, // non-exact fallback
+          matchDateTimeComponents: DateTimeComponents.time,
+        );
+      } catch (e2) {
+        debugPrint('Failed to schedule even inexact notification: $e2');
+      }
+    }
   }
 
   /// 알림 취소
@@ -187,5 +228,17 @@ class NotificationService {
       return notificationAppLaunchDetails?.notificationResponse?.payload;
     }
     return null;
+  }
+
+  /// 타임존 정보 갱신 (해외 이동 등 대비)
+  Future<void> refreshTimezone() async {
+    try {
+      final String timeZoneName = (await ft.FlutterTimezone.getLocalTimezone())
+          .toString();
+      tz.setLocalLocation(tz.getLocation(timeZoneName));
+      debugPrint('Timezone refreshed: $timeZoneName');
+    } catch (e) {
+      debugPrint('Failed to refresh timezone: $e');
+    }
   }
 }

@@ -40,27 +40,36 @@ class _HomeView extends StatefulWidget {
   State<_HomeView> createState() => _HomeViewState();
 }
 
-class _HomeViewState extends State<_HomeView> {
+class _HomeViewState extends State<_HomeView> with WidgetsBindingObserver {
   StreamSubscription? _subscription;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     // 1. 알림 권한 요청
     _requestPermissions();
     // 2. 알림 탭 리스너 등록
     _setupNotificationListener();
   }
 
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      // 앱 복귀 시 타임존 및 권한 재확인
+      sl<NotificationService>().refreshTimezone();
+    }
+  }
+
   Future<void> _requestPermissions() async {
     // 빌드 후 실행 보장
     await Future.delayed(Duration.zero);
-    await NotificationService().requestPermissions();
+    await sl<NotificationService>().requestPermissions();
     _checkColdStart();
   }
 
   Future<void> _checkColdStart() async {
-    final payload = await NotificationService().getAppLaunchPayload();
+    final payload = await sl<NotificationService>().getAppLaunchPayload();
     if (payload != null && mounted) {
       debugPrint('Cold start with payload: $payload');
       // 약간의 딜레이를 주어 BLoC이 로드된 후 실행
@@ -69,33 +78,46 @@ class _HomeViewState extends State<_HomeView> {
     }
   }
 
-  void _navigateToTodo(String todoId) {
-    final state = context.read<TodoBloc>().state;
-    if (state is TodoLoaded) {
-      try {
-        final todo = state.todos.firstWhere((t) => t.id == todoId);
-        final todoBloc = context.read<TodoBloc>();
-        final tagBloc = context.read<TagBloc>();
-        showModalBottomSheet(
-          context: context,
-          isScrollControlled: true,
-          backgroundColor: Colors.transparent,
-          builder: (context) => MultiBlocProvider(
-            providers: [
-              BlocProvider.value(value: todoBloc),
-              BlocProvider.value(value: tagBloc),
-            ],
-            child: AddTodoSheet(todo: todo),
-          ),
-        );
-      } catch (e) {
-        debugPrint('Todo not found for notification: $todoId');
+  void _navigateToTodo(String todoId) async {
+    // 데이터 로드될 때까지 최대 3초 대기 (Retry logic)
+    int retryCount = 0;
+    while (retryCount < 6) {
+      if (!mounted) return;
+      final state = context.read<TodoBloc>().state;
+      if (state is TodoLoaded) {
+        try {
+          final todo = state.todos.firstWhere((t) => t.id == todoId);
+          if (!mounted) return;
+          final todoBloc = context.read<TodoBloc>();
+          final tagBloc = context.read<TagBloc>();
+
+          showModalBottomSheet(
+            context: context,
+            isScrollControlled: true,
+            backgroundColor: Colors.transparent,
+            builder: (context) => MultiBlocProvider(
+              providers: [
+                BlocProvider.value(value: todoBloc),
+                BlocProvider.value(value: tagBloc),
+              ],
+              child: AddTodoSheet(todo: todo),
+            ),
+          );
+          return;
+        } catch (e) {
+          debugPrint('Todo not found yet, retrying... ($todoId)');
+        }
       }
+      await Future.delayed(const Duration(milliseconds: 500));
+      retryCount++;
     }
+    debugPrint('Failed to navigate to Todo after retries: $todoId');
   }
 
   void _setupNotificationListener() {
-    _subscription = NotificationService().onNotificationClick.listen((payload) {
+    _subscription = sl<NotificationService>().onNotificationClick.listen((
+      payload,
+    ) {
       if (payload != null && mounted) {
         _navigateToTodo(payload);
       }
@@ -447,38 +469,38 @@ class _HomeHeader extends StatelessWidget {
             ],
           ),
           // 추후 프로필 이미지나 설정 버튼 등이 들어갈 수 있음
-            child: InkWell(
-              onTap: () {
-                 showModalBottomSheet(
-                  context: context,
-                  isScrollControlled: true,
-                  backgroundColor: Colors.transparent,
-                  builder: (context) => TagManagementSheet(
-                    onTagSelected: (_) {}, // 관리 모드이므로 선택 동작 없음
+          InkWell(
+            onTap: () {
+              showModalBottomSheet(
+                context: context,
+                isScrollControlled: true,
+                backgroundColor: Colors.transparent,
+                builder: (context) => TagManagementSheet(
+                  onTagSelected: (_) {}, // 관리 모드이므로 선택 동작 없음
+                ),
+              );
+            },
+            borderRadius: BorderRadius.circular(20),
+            child: Container(
+              padding: const EdgeInsets.all(8),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                shape: BoxShape.circle,
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.05),
+                    blurRadius: 10,
+                    offset: const Offset(0, 4),
                   ),
-                );
-              },
-              borderRadius: BorderRadius.circular(20),
-              child: Container(
-                padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  shape: BoxShape.circle,
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.05),
-                      blurRadius: 10,
-                      offset: const Offset(0, 4),
-                    ),
-                  ],
-                ),
-                child: const Icon(
-                  Icons.settings_outlined,
-                  size: 20,
-                  color: AppTheme.textInk,
-                ),
+                ],
+              ),
+              child: const Icon(
+                Icons.settings_outlined,
+                size: 20,
+                color: AppTheme.textInk,
               ),
             ),
+          ),
         ],
       ),
     );
