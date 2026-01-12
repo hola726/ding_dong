@@ -1,5 +1,7 @@
 import 'dart:async';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:rxdart/rxdart.dart';
+import 'package:bloc_concurrency/bloc_concurrency.dart';
 import '../../../core/services/notification_service.dart';
 import '../../../domain/entities/todo.dart';
 import '../../../domain/usecases/complete_todo_usecase.dart';
@@ -41,13 +43,20 @@ class TodoBloc extends Bloc<TodoEvent, TodoState> {
        super(TodoInitial()) {
     // 이벤트 핸들러 등록
     on<LoadTodos>(_onLoadTodos);
-    on<AddTodo>(_onAddTodo);
-    on<UpdateTodo>(_onUpdateTodo);
-    on<DeleteTodo>(_onDeleteTodo);
+    on<AddTodo>(_onAddTodo, transformer: sequential());
+    on<UpdateTodo>(_onUpdateTodo, transformer: sequential());
+    on<DeleteTodo>(_onDeleteTodo, transformer: sequential());
     on<ReshowNotification>(_onReshowNotification);
-    on<SnoozeTodo>(_onSnoozeTodo);
+    on<SnoozeTodo>(_onSnoozeTodo, transformer: sequential());
     on<TodosUpdated>(_onTodosUpdated);
-    on<UpdateFilter>(_onUpdateFilter); // 필터 이벤트
+    on<UpdateFilter>(
+      _onUpdateFilter,
+      transformer: (events, mapper) {
+        return events
+            .debounceTime(const Duration(milliseconds: 300))
+            .switchMap(mapper);
+      },
+    );
   }
 
   // ... (기존 핸들러들과 동일, 생략된 부분은 유지)
@@ -58,7 +67,14 @@ class TodoBloc extends Bloc<TodoEvent, TodoState> {
     await _todosSubscription?.cancel();
     _todosSubscription = _getTodoStream().listen(
       (todos) => add(TodosUpdated(todos)),
-      onError: (error) => emit(TodoError(error.toString())),
+      onError: (error) {
+        final currentState = state;
+        if (currentState is TodoLoaded) {
+          emit(TodoError(error.toString(), todos: currentState.todos));
+        } else {
+          emit(TodoError(error.toString()));
+        }
+      },
     );
   }
 
@@ -127,7 +143,17 @@ class TodoBloc extends Bloc<TodoEvent, TodoState> {
     try {
       await _saveTodo(event.todo);
     } catch (e) {
-      emit(TodoError("Failed to add todo: ${e.toString()}"));
+      final currentState = state;
+      if (currentState is TodoLoaded) {
+        emit(
+          TodoError(
+            "Failed to add todo: ${e.toString()}",
+            todos: currentState.todos,
+          ),
+        );
+      } else {
+        emit(TodoError("Failed to add todo: ${e.toString()}"));
+      }
     }
   }
 
@@ -140,7 +166,17 @@ class TodoBloc extends Bloc<TodoEvent, TodoState> {
         await _saveTodo(event.todo);
       }
     } catch (e) {
-      emit(TodoError("Failed to update todo: ${e.toString()}"));
+      final currentState = state;
+      if (currentState is TodoLoaded) {
+        emit(
+          TodoError(
+            "Failed to update todo: ${e.toString()}",
+            todos: currentState.todos,
+          ),
+        );
+      } else {
+        emit(TodoError("Failed to update todo: ${e.toString()}"));
+      }
     }
   }
 

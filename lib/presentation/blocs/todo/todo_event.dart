@@ -10,7 +10,9 @@ abstract class TodoEvent extends Equatable {
 }
 
 /// 초기 데이터 로드 및 스트림 구독 시작 이벤트
-class LoadTodos extends TodoEvent {}
+class LoadTodos extends TodoEvent {
+  const LoadTodos();
+}
 
 /// 새로운 할 일 추가 이벤트
 class AddTodo extends TodoEvent {

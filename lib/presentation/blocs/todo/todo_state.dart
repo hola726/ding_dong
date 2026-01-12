@@ -35,9 +35,10 @@ class TodoLoaded extends TodoState {
 /// 에러 발생 상태 (SnackBar 표시 등)
 class TodoError extends TodoState {
   final String message;
+  final List<Todo>? todos; // 에러 발생 시에도 기존 데이터를 유지하기 위함
 
-  const TodoError(this.message);
+  const TodoError(this.message, {this.todos});
 
   @override
-  List<Object?> get props => [message];
+  List<Object?> get props => [message, todos];
 }
