@@ -4,7 +4,7 @@ import 'package:intl/intl.dart';
 import 'package:uuid/uuid.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../domain/entities/todo.dart';
-import '../../../domain/entities/tag.dart'; // Import Tag
+// Import Tag
 import '../../../domain/entities/subtask.dart'; // Import Subtask
 import '../../../domain/entities/location_trigger.dart'; // Import LocationTrigger
 import '../../blocs/todo/todo_bloc.dart';
@@ -34,7 +34,6 @@ class _AddTodoSheetState extends State<AddTodoSheet> {
   DateTime? _selectedDate;
 
   List<String> _selectedTagIds = [];
-  Tag? _displayTag;
   String? _recurrenceRule; // 반복 규칙 (RRULE)
   LocationTrigger? _locationTrigger; // 위치 트리거 상태
   List<Subtask> _subtasks = []; // 서브태스크 목록
