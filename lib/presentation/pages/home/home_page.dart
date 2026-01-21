@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import '../../../../core/services/notification_service.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/di/service_locator.dart';
@@ -523,38 +524,71 @@ class _HomeHeader extends StatelessWidget {
               ),
             ],
           ),
-          // 추후 프로필 이미지나 설정 버튼 등이 들어갈 수 있음
-          InkWell(
-            onTap: () {
-              showModalBottomSheet(
-                context: context,
-                isScrollControlled: true,
-                backgroundColor: Colors.transparent,
-                builder: (context) => TagManagementSheet(
-                  onTagSelected: (_) {}, // 관리 모드이므로 선택 동작 없음
-                ),
-              );
-            },
-            borderRadius: BorderRadius.circular(20),
-            child: Container(
-              padding: const EdgeInsets.all(8),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                shape: BoxShape.circle,
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.05),
-                    blurRadius: 10,
-                    offset: const Offset(0, 4),
+          Row(
+            children: [
+              if (kIsWeb)
+                Padding(
+                  padding: const EdgeInsets.only(right: 8.0),
+                  child: InkWell(
+                    onTap: () {
+                      sl<NotificationService>().showNotification(
+                        id: 999,
+                        title: '테스트 알림 🔔',
+                        body: '웹 알림이 정상적으로 작동하는지 확인합니다.',
+                      );
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(content: Text('테스트 알림을 요청했습니다.')),
+                      );
+                    },
+                    borderRadius: BorderRadius.circular(20),
+                    child: Container(
+                      padding: const EdgeInsets.all(8),
+                      decoration: BoxDecoration(
+                        color: AppTheme.primaryGreen.withValues(alpha: 0.1),
+                        shape: BoxShape.circle,
+                      ),
+                      child: const Icon(
+                        Icons.notification_add_outlined,
+                        size: 20,
+                        color: AppTheme.primaryGreen,
+                      ),
+                    ),
                   ),
-                ],
+                ),
+              // 추후 프로필 이미지나 설정 버튼 등이 들어갈 수 있음
+              InkWell(
+                onTap: () {
+                  showModalBottomSheet(
+                    context: context,
+                    isScrollControlled: true,
+                    backgroundColor: Colors.transparent,
+                    builder: (context) => TagManagementSheet(
+                      onTagSelected: (_) {}, // 관리 모드이므로 선택 동작 없음
+                    ),
+                  );
+                },
+                borderRadius: BorderRadius.circular(20),
+                child: Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    shape: BoxShape.circle,
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withValues(alpha: 0.05),
+                        blurRadius: 10,
+                        offset: const Offset(0, 4),
+                      ),
+                    ],
+                  ),
+                  child: const Icon(
+                    Icons.settings_outlined,
+                    size: 20,
+                    color: AppTheme.textInk,
+                  ),
+                ),
               ),
-              child: const Icon(
-                Icons.settings_outlined,
-                size: 20,
-                color: AppTheme.textInk,
-              ),
-            ),
+            ],
           ),
         ],
       ),
