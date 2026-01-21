@@ -5,6 +5,8 @@ import 'package:timezone/data/latest_all.dart' as tz;
 import 'package:timezone/timezone.dart' as tz;
 import 'package:flutter_app_badger/flutter_app_badger.dart';
 import 'package:flutter_timezone/flutter_timezone.dart' as ft;
+import 'package:flutter/foundation.dart' show kIsWeb;
+import 'web_notification/web_notification_manager.dart';
 
 /// 로컬 알림 관리 서비스
 ///
@@ -18,6 +20,9 @@ class NotificationService {
 
   final FlutterLocalNotificationsPlugin _flutterLocalNotificationsPlugin =
       FlutterLocalNotificationsPlugin();
+
+  /// 웹에서 스케줄된 알림을 관리하기 위한 타이머 맵
+  final Map<int, Timer> _webTimers = {};
 
   /// 알림 서비스 초기화
   Future<void> init() async {
@@ -109,8 +114,12 @@ class NotificationService {
     debugPrint('NotificationService: Initialized successfully');
   }
 
-  /// 알림 권한 요청 (Android 13+ / iOS)
+  /// 알림 권한 요청 (Android 13+ / iOS / Web)
   Future<bool> requestPermissions() async {
+    if (kIsWeb) {
+      return await requestWebPermissions();
+    }
+
     bool? isAndroidGranted = false;
     bool? isIOSGranted = false;
 
@@ -142,6 +151,12 @@ class NotificationService {
     return (isAndroidGranted ?? false) || (isIOSGranted ?? false);
   }
 
+  /// 웹 권한 요청
+  Future<bool> requestWebPermissions() async {
+    if (!kIsWeb) return false;
+    return await WebNotificationManager.instance.requestPermissions();
+  }
+
   /// 즉시 알림 발송
   Future<void> showNotification({
     required int id,
@@ -170,6 +185,11 @@ class NotificationService {
       ),
     );
 
+    if (kIsWeb) {
+      WebNotificationManager.instance.showNotification(title, body);
+      return;
+    }
+
     await _flutterLocalNotificationsPlugin.show(
       id,
       title,
@@ -189,6 +209,18 @@ class NotificationService {
   }) async {
     // 과거 시간이면 스케줄링 하지 않음 (또는 즉시 발송)
     if (scheduledDate.isBefore(DateTime.now())) return;
+
+    if (kIsWeb) {
+      // 웹에서는 zonedSchedule을 지원하지 않으므로 Timer로 구현
+      final duration = scheduledDate.difference(DateTime.now());
+      _webTimers[id]?.cancel();
+      _webTimers[id] = Timer(duration, () {
+        showNotification(id: id, title: title, body: body, payload: payload);
+        _webTimers.remove(id);
+      });
+      debugPrint('NotificationService: Scheduled on Web for $scheduledDate');
+      return;
+    }
 
     try {
       await _flutterLocalNotificationsPlugin.zonedSchedule(
@@ -253,6 +285,10 @@ class NotificationService {
 
   /// 알림 취소
   Future<void> cancelNotification(int id) async {
+    if (kIsWeb) {
+      _webTimers[id]?.cancel();
+      _webTimers.remove(id);
+    }
     await _flutterLocalNotificationsPlugin.cancel(id);
   }
 
@@ -282,10 +318,16 @@ class NotificationService {
   }
 
   void dispose() {
+    for (final timer in _webTimers.values) {
+      timer.cancel();
+    }
+    _webTimers.clear();
     _onNotificationClick.close();
   }
 
   Future<void> updateBadgeCount(int count) async {
+    if (kIsWeb) return; // 웹에서는 지원되지 않음 (또는 다른 API 필요)
+
     final isSupported = await FlutterAppBadger.isAppBadgeSupported();
     if (!isSupported) return;
 
