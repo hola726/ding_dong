@@ -1,36 +1,34 @@
 # 🔔 DingDong (딩동)
 
-> **"잊지 마세요, 소중한 당신의 하루를."**
-> 자연스러운 흐름 속에 스며드는, 오가닉 힐링 할 일 관리 앱
+> **"소중한 일상을 위한 기록의 시작"**
+> 균형 있는 일상 관리를 지원하는 오가닉 스타일의 할 일 관리 애플리케이션
 
-![App Icon](assets/images/app_icon.png)
-
-## 🌿 프로젝트 소개 (Overview)
-**DingDong**은 단순히 할 일을 나열하는 도구가 아닙니다. 
-바쁜 일상 속에서 놓치기 쉬운 소중한 일과들을 **부드럽고 자연스럽게** 상기시켜주는 여러분의 비서입니다.
-'Organic Healing'이라는 디자인 철학 아래, 눈이 편안한 색감과 부드러운 인터랙션을 제공합니다.
+## 🌿 프로젝트 개요 (Overview)
+**DingDong**은 현대인의 복잡한 일상을 체계적이고 평온하게 관리하기 위해 설계된 할 일 관리 도구입니다. 
+'Organic Healing' 디자인 철학을 기반으로 사용자에게 시각적 편안함과 직관적인 사용 경험을 제공하며, 효율적인 일정 관리 기능을 지원합니다.
 
 ## ✨ 주요 기능 (Key Features)
 
-### 1. 📝 빈틈없는 할 일 관리
-- **직관적인 추가/수정**: 제목, 메모, 태그, 날짜를 한 번에 입력.
-- **서브태스크 (Subtasks)**: 복잡한 일은 체크리스트로 쪼개서 관리.
-- **똑똑한 검색 & 정렬**: 제목/메모 검색 및 최신순/마감일순 정렬.
+### 1. 효율적인 할 일 관리
+- **직관적인 작업 생성**: 제목, 메모, 태그, 일정을 포함한 종합적인 작업 구성.
+- **하위 작업 (Subtasks)**: 복합적인 프로젝트 단위 업무의 세부 체크리스트화 및 진척도 관리.
+- **고도화된 검색 및 정렬**: 키워드 기반 검색 및 다각도(최신순, 마감일순) 정렬 기능.
 
-### 2. 🔔 강력한 알림 시스템
-- **수동 재알림 (Reshow)**: 스와이프 한 번으로 알림을 즉시 다시 받기.
-- **알림 미루기 (Snooze)**: "10분 뒤", "1시간 뒤"... 유연한 시간 관리.
-- **재부팅 복구**: 폰을 껐다 켜도 예약된 알림은 사라지지 않습니다.
-- **앱 뱃지**: 남은 할 일 개수를 아이콘에서 바로 확인.
+### 2. 고도화된 알림 시스템
+- **수동 재알림 (Reshow)**: 실수로 지운 알림을 스와이프 한 번으로 즉시 복구하는 핵심 리마인더 기능.
+- **유연한 알림 미루기 (Snooze)**: 상황에 맞춰 '10분 뒤', '1시간 뒤' 등 정교한 알림 지연 제어.
+- **영속성 알림 서비스**: 시스템 재부팅 후에도 예약된 알림 상태를 유지하는 안정성 확보.
+- **상태 표시 뱃지**: 미완료 및 지연된 작업 수량을 앱 아이콘 뱃지로 실시간 반영.
 
-### 3. 🎨 오가닉 힐링 디자인
-- **감성적인 테마**: Sage Green & Soft Beige 컬러 팔레트.
-- **Google Fonts**: 가독성과 감성을 모두 잡은 '고운바탕(Gowun Batang)' & '고운돋움(Gowun Dodum)'.
-- **반응형 인터랙션**: 부드러운 스와이프와 터치 피드백.
+### 3. 사용자 경험 디자인
+- **테마 시스템**: Sage Green 및 Soft Beige 컬러를 활용하여 눈의 피로를 최소화하는 Organic 디자인 컨셉.
+- **타이포그래피**: '고운바탕' 및 '고운돋움' 폰트를 적용하여 디지털 기기에서도 종이 책과 같은 가독성 제공.
+- **인터랙티브 UI**: 부드러운 스와이프 액션과 햅틱 피드백을 통한 감성적인 조작감 구현.
 
-### 4. 📅 스마트 반복 & 위치
-- **복잡한 반복 설정**: "매월 2번째 화요일" 같은 조건도 OK.
-- **위치 태깅**: "집 도착 시", "회사 출발 시" (메모 기능).
+### 4. 스마트 자동화 기능
+- **강력한 반복 시스템**: "매월 2번째 화요일", "3일 간격 반복" 등 실생활의 복잡한 패턴을 완벽히 수용. 
+- **이력 기반 반복 생성**: 완료 시 다음 주기의 새로운 할 일을 생성하여 과거 수행 기록을 영구 보존.
+- **정밀한 위치 트리거**: 특정 장소 **진입 시(On Enter)** 또는 **이탈 시(On Exit)** 알림을 통한 컨텍스트 기반 리마인드.
 
 ---
 
@@ -38,9 +36,10 @@
 
 | Category | Technology |
 |----------|------------|
-| **Framework** | ![Flutter](https://img.shields.io/badge/Flutter-02569B?style=flat&logo=flutter&logoColor=white) v3.x |
+| **Framework** | ![Flutter](https://img.shields.io/badge/Flutter-02569B?style=flat&logo=flutter&logoColor=white) 3.35.7 |
 | **Language** | ![Dart](https://img.shields.io/badge/Dart-0175C2?style=flat&logo=dart&logoColor=white) |
-| **State Management** | **BLoC** (Clean Architecture + MVVM) |
+| **Architecture** | **Clean Architecture + MVVM** |
+| **State Management** | **BLoC** (Event-State based) |
 | **Database** | **Hive** (NoSQL, Local Storage) |
 | **Notifications** | `flutter_local_notifications` |
 | **Assets** | `google_fonts`, `flutter_launcher_icons`, `flutter_native_splash` |
@@ -72,5 +71,3 @@ flutter run
 ```
 
 ---
-
-Made with 💚 by **DingDong Team**
